@@ -739,12 +739,12 @@ function renderLogin() {
   $('#root').innerHTML = `
   <div class="loginbg"><i style="width:320px;height:320px;background:#2FCB8E;left:-80px;top:-60px"></i><i style="width:260px;height:260px;background:#D7F57A;right:-90px;top:30%;animation-delay:-5s;opacity:.35"></i><i style="width:300px;height:300px;background:#17604A;left:20%;bottom:-120px;animation-delay:-9s"></i></div>
   <div class="login">
-    <div class="logo"><svg viewBox="0 0 24 24" class="i" style="width:38px;height:38px;color:#D7F57A;stroke-width:1.6">${ICONS.home}<path d="M9 14.5l2 2 4-4.5"/></svg></div>
+    <div class="logo"><svg viewBox="0 0 24 24" class="i" style="width:48px;height:48px;stroke-width:1.6"><path d="M3 11.2 12 3.8l9 7.4" style="color:#F4F1E6"/><path d="M5.4 9.4v10.4h13.2V9.4" style="color:#F4F1E6"/><path d="M9 13.9l2.1 2.1 4-4.3" style="stroke:#D7F57A;stroke-width:2.2"/></svg></div>
     <h1>Casa em <em>Dia</em></h1>
     <p>As contas, as dívidas e o que dá para guardar, num lugar só.</p>
     <form class="lbox" id="lf">
-      <div class="who"><button type="button" data-u="rodrigo"><span class="avatar">R</span>Rodrigo</button><button type="button" data-u="dani"><span class="avatar dani">D</span>Dani</button></div>
-      <label class="fld"><span>Usuário</span><input name="user" autocomplete="username" autocapitalize="none" required></label>
+      
+      <label class="fld"><span>Usuário</span><input name="user" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required autofocus></label>
       <label class="fld"><span>Senha</span><input name="pass" type="password" autocomplete="current-password" required></label>
       <div class="err" id="lerr"></div>
       <button class="btn lg" id="lbtn">Entrar</button>
@@ -752,7 +752,6 @@ function renderLogin() {
     </form>
   </div>`;
   const f = $('#lf');
-  f.querySelectorAll('.who button').forEach(b => b.onclick = () => { f.querySelectorAll('.who button').forEach(x => x.classList.toggle('on', x === b)); f.user.value = b.dataset.u; f.pass.focus(); });
   f.onsubmit = async e => {
     e.preventDefault(); const b = $('#lbtn'); b.textContent = 'Entrando…'; $('#lerr').textContent = '';
     try {
