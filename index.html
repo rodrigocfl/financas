@@ -461,13 +461,17 @@ async function mutate(local, action, p = {}, okMsg) {
 }
 
 /* ================= CALC ================= */
+const FONTE = () => session && session.nome === 'Dani'
+  ? { cat: 'Galeria Maravilha', titulo: 'Galeria Maravilha', btn: 'Entrou extra dos garimpos', curto: 'dos garimpos' }
+  : { cat: 'Brasil Editorial', titulo: 'Brasil Editorial', btn: 'Entrou dinheiro da Brasil Editorial', curto: 'da Brasil Editorial' };
 function calc(D) {
+  const F = FONTE().cat;
   const t = today(), mes = D.mes;
   const L = D.lanc.filter(l => l.mes === mes);
   const ents = D.contas.filter(c => c.tipo === 'entrada'), contas = D.contas.filter(c => c.tipo === 'conta');
   const fixPrev = sum(ents), fixRec = sum(ents.filter(c => c.pago));
   const entL = L.filter(l => l.tipo === 'entrada');
-  const be = sum(entL.filter(l => l.categoria === 'Brasil Editorial'));
+  const be = sum(entL.filter(l => l.categoria === F));
   const recebido = fixRec + sum(entL);
   const contasTot = sum(contas), contasPag = sum(contas.filter(c => c.pago)), contasAbe = contasTot - contasPag;
   const divPag = sum(L.filter(l => l.tipo === 'divida'));
@@ -490,9 +494,9 @@ function calc(D) {
   const dividas = D.dividas.map(d => ({ ...d, emAtraso: (Number(d.parcela) || 0) * (Number(d.atrasadas) || 0), pago: sum(D.lanc.filter(l => l.tipo === 'divida' && l.ref === d.credor)) }));
   const dividaTot = sum(dividas, d => d.emAtraso);
   // Brasil Editorial histórico
-  const beMes = m => sum(D.lanc.filter(l => l.mes === m && l.tipo === 'entrada' && l.categoria === 'Brasil Editorial'));
+  const beMes = m => sum(D.lanc.filter(l => l.mes === m && l.tipo === 'entrada' && l.categoria === F));
   const hist = []; for (let k = -5; k <= 0; k++) { const m = shiftMes(mes, k); hist.push({ mes: m, v: beMes(m) }); }
-  const firstBE = D.lanc.filter(l => l.tipo === 'entrada' && l.categoria === 'Brasil Editorial').map(l => l.mes).sort()[0];
+  const firstBE = D.lanc.filter(l => l.tipo === 'entrada' && l.categoria === F).map(l => l.mes).sort()[0];
   const prev3 = [shiftMes(mes, -3), shiftMes(mes, -2), shiftMes(mes, -1)].filter(m => firstBE && m >= firstBE);
   const piso = prev3.length ? Math.min(...prev3.map(beMes)) : null;
   return { L, ents, contas, fixPrev, fixRec, be, recebido, contasTot, contasPag, contasAbe, divPag, guard, gasto, disponivel, meta, paraDia, cob, falta, sobra, status, metaTot, dividas, dividaTot, hist, piso, prev3 };
@@ -504,7 +508,7 @@ function sugestao(D, K) {
   if (K.falta > 0) {
     return {
       warn: true, title: `Segure ${brl0(K.falta)} para o dia a dia`,
-      text: `Depois de todas as contas fixas, sobram ${brl0(Math.max(0, K.paraDia))} dos ${brl0(K.meta)} que a casa precisa no mês. O dinheiro da Brasil Editorial vai primeiro pra cá. Dívida atrasada só com o que passar disso.`,
+      text: `Depois de todas as contas fixas, sobram ${brl0(Math.max(0, K.paraDia))} dos ${brl0(K.meta)} que a casa precisa no mês. As entradas extras (Brasil Editorial e garimpos) vão primeiro pra cá. Dívida atrasada só com o que passar disso.`,
       steps: vencidas.slice(0, 3).map(c => ({ t: `Pagar ${c.nome}`, s: `Venceu dia ${c.dia} · ${brl(c.valor)}`, act: `pay-conta:${c.id}`, btn: 'Paguei' }))
     };
   }
@@ -637,10 +641,10 @@ function vInicio(D, K) {
   </div>
 
   <div class="card">
-    <h3>${ic('entrada')} Brasil Editorial <span class="pill g">${brl0(K.be)} no mês</span></h3>
+    <h3>${ic('entrada')} ${FONTE().titulo} <span class="pill g">${brl0(K.be)} no mês</span></h3>
     <div class="chart">${K.hist.map(h => `<div class="c ${h.mes === D.mes ? 'cur' : h.v ? 'has' : ''}"><em>${h.v ? (h.v >= 1000 ? (h.v / 1000).toFixed(1).replace('.', ',') + 'k' : Math.round(h.v)) : ''}</em><i data-h="${Math.max(4, h.v / maxH * 100)}"></i><span>${mesCurto(h.mes)}</span></div>`).join('')}</div>
-    <div class="piso">${ic('info')}<span>${K.piso !== null ? `Para planejar, use o <b>piso de ${brl0(K.piso)}</b>, que foi o pior dos últimos ${K.prev3.length} mês(es). Média engana quando a renda oscila.` : 'Lance cada Pix da Brasil Editorial quando cair. Com 3 meses de histórico, o app calcula o piso para planejar.'}</span></div>
-    <button class="btn lg" style="margin-top:12px" data-act="entrada:Brasil Editorial">${ic('plus')} Entrou dinheiro da Brasil Editorial</button>
+    <div class="piso">${ic('info')}<span>${K.piso !== null ? `Para planejar, use o <b>piso de ${brl0(K.piso)}</b>, que foi o pior dos últimos ${K.prev3.length} mês(es). Média engana quando a renda oscila.` : `Lance cada entrada ${FONTE().curto} quando cair. Com 3 meses de histórico, o app calcula o piso para planejar.`}</span></div>
+    <button class="btn lg" style="margin-top:12px" data-act="entrada:${FONTE().cat}">${ic('plus')} ${FONTE().btn}</button>
   </div>
 
   <div class="card">
@@ -686,7 +690,7 @@ function vContas(D, K) {
     ${!arr.length ? `<div class="empty"><span class="serif">Nada por aqui</span>Adicione ${isC ? 'as contas' : 'as entradas'} do mês.</div>` : ''}
     <button class="addrow" data-act="nova-conta:${seg}">${ic('plus')} ${isC ? 'Nova conta' : 'Nova entrada fixa'}</button>
   </div>
-  ${!isC ? `<div class="card"><h3>${ic('entrada')} Entradas variáveis <span class="pill g">${brl0(sum(extras))}</span></h3><div class="list" style="margin-top:6px">${extras.length ? extras.map(lancRow).join('') : '<div class="empty">Nenhuma entrada variável neste mês.</div>'}</div><button class="addrow" data-act="entrada:Brasil Editorial">${ic('plus')} Lançar entrada</button></div>` : ''}
+  ${!isC ? `<div class="card"><h3>${ic('entrada')} Entradas variáveis <span class="pill g">${brl0(sum(extras))}</span></h3><div class="list" style="margin-top:6px">${extras.length ? extras.map(lancRow).join('') : '<div class="empty">Nenhuma entrada variável neste mês.</div>'}</div><button class="addrow" data-act="entrada:${FONTE().cat}">${ic('plus')} Lançar entrada</button></div>` : ''}
   <p class="note">Toque no nome para editar valor e dia. Ao mudar, dá para aplicar também aos próximos meses.</p>`;
 }
 
@@ -800,19 +804,19 @@ function swPick(sh) { sh.querySelectorAll('.sw').forEach(s => s.onclick = () => 
 function sheetAdd() {
   openSheet(`<h2>O que aconteceu?</h2><p class="lead">Lance na hora. Leva 5 segundos.</p>
   <div class="actsheet">
-    <button class="bigact" data-act="entrada:Brasil Editorial" style="animation-delay:0ms"><span class="ic" style="background:var(--mintSoft);color:#11875C">${ic('entrada')}</span><span><b>Entrou dinheiro</b><small>Brasil Editorial ou outra entrada</small></span></button>
+    <button class="bigact" data-act="entrada:${FONTE().cat}" style="animation-delay:0ms"><span class="ic" style="background:var(--mintSoft);color:#11875C">${ic('entrada')}</span><span><b>Entrou dinheiro</b><small>${FONTE().titulo} ou outra entrada</small></span></button>
     <button class="bigact" data-act="gasto" style="animation-delay:60ms"><span class="ic" style="background:var(--amberSoft);color:#B06D06">${ic('mercado')}</span><span><b>Gastei no dia a dia</b><small>Mercado, gasolina, farmácia…</small></span></button>
     <button class="bigact" data-act="tab:contas" style="animation-delay:120ms"><span class="ic" style="background:var(--surface);color:var(--ink2)">${ic('check')}</span><span><b>Paguei uma conta</b><small>Marcar conta fixa como paga</small></span></button>
     <button class="bigact" data-act="tab:dividas" style="animation-delay:180ms"><span class="ic" style="background:var(--coralSoft);color:#C23A26">${ic('cartao')}</span><span><b>Paguei uma dívida</b><small>Abater parcela de um credor</small></span></button>
     <button class="bigact" data-act="guardar:reserva:0" style="animation-delay:240ms"><span class="ic" style="background:var(--violetSoft);color:#5646D8">${ic('porco')}</span><span><b>Guardei dinheiro</b><small>Colocar numa meta</small></span></button>
   </div>`);
 }
-function sheetEntrada(cat = 'Brasil Editorial') {
-  const cats = ['Brasil Editorial', 'Skipp', 'Galeria', 'Outros'];
-  const sh = openSheet(`<h2>Entrou dinheiro</h2><p class="lead">Cada Pix vira um lançamento. A Brasil Editorial cobre primeiro o dia a dia do mês.</p>
+function sheetEntrada(cat = FONTE().cat) {
+  const cats = ['Brasil Editorial', 'Galeria Maravilha', 'Skipp', 'Outros'];
+  const sh = openSheet(`<h2>Entrou dinheiro</h2><p class="lead">Cada Pix vira um lançamento. As entradas extras cobrem primeiro o dia a dia do mês.</p>
   <form id="f">${moneyFld('valor', 'Valor')}
   <input type="hidden" name="categoria" value="${cat}"><div class="chips">${cats.map(c => `<button type="button" class="chip ${c === cat ? 'on' : ''}" data-chip="categoria" data-v="${c}">${c}</button>`).join('')}</div>
-  <div class="two">${dateFld('data', defDate())}<label class="fld"><span>Descrição (opcional)</span><input name="descricao" placeholder="Cliente, pauta…"></label></div>
+  <div class="two">${dateFld('data', defDate())}<label class="fld"><span>Descrição (opcional)</span><input name="descricao" placeholder="${session && session.nome === 'Dani' ? 'Peça, cliente…' : 'Cliente, pauta…'}"></label></div>
   <button class="btn lg">Lançar entrada</button></form>`);
   chipPick(sh, 'categoria');
   $('#f', sh).onsubmit = e => {
