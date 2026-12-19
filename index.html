@@ -9,6 +9,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Casa em Dia">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
@@ -409,6 +411,8 @@ async function mockApi(action, p) {
     case 'saveRecorrente': { const r = db.recorrentes.find(r => r.id === p.rec.id); if (r) Object.assign(r, p.rec); else db.recorrentes.push({ ...p.rec, id: uid(), ativo: true }); break; }
     case 'delRecorrente': db.recorrentes = db.recorrentes.filter(r => r.id !== p.id); break;
     case 'changePass': return { ok: true };
+    case 'forgot': return { ok: true };
+    case 'reset': return { token: 'demo-' + uid(), user: { login: p.user, nome: 'Demo' } };
   }
   return { ok: true, state: state(p.mes) };
 }
@@ -748,10 +752,12 @@ function renderLogin() {
       <label class="fld"><span>Senha</span><input name="pass" type="password" autocomplete="current-password" required></label>
       <div class="err" id="lerr"></div>
       <button class="btn lg" id="lbtn">Entrar</button>
+      <button type="button" class="linkbtn" id="esqueci" style="display:block;margin:14px auto 0">Esqueci a senha</button>
       ${MOCK ? '<p class="note" style="text-align:center;margin-top:10px">Modo demonstração: os dados ficam só neste aparelho.</p>' : ''}
     </form>
   </div>`;
   const f = $('#lf');
+  $('#esqueci').onclick = () => sheetEsqueci(f.user.value.trim());
   f.onsubmit = async e => {
     e.preventDefault(); const b = $('#lbtn'); b.textContent = 'Entrando…'; $('#lerr').textContent = '';
     try {
@@ -762,6 +768,7 @@ function renderLogin() {
   };
 }
 function logout(silent) {
+  if (session && !silent && !MOCK) fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'logout', token: session.token }) }).catch(() => { });
   session = null; localStorage.removeItem('ced_session'); Object.keys(localStorage).filter(k => k.startsWith('ced_state_')).forEach(k => localStorage.removeItem(k));
   S.data = null; closeSheet(); renderLogin(); if (!silent) toast('Até logo!');
 }
@@ -943,11 +950,37 @@ function sheetRec() {
   <p class="note">Para incluir ou mudar valor, edite a conta em Contas e ligue "Aplicar também nos próximos meses".</p>`);
 }
 function sheetSenha() {
-  const sh = openSheet(`<h2>Trocar senha</h2><p class="lead">Use uma senha só sua, diferente das outras contas.</p>
+  const sh = openSheet(`<h2>Trocar senha</h2><p class="lead">Pelo menos 8 caracteres, com letras e números. Use uma senha que você não usa em outro lugar. Os outros aparelhos saem da conta.</p>
   <form id="f"><label class="fld"><span>Senha atual</span><input name="old" type="password" autocomplete="current-password" required autofocus></label>
-  <label class="fld"><span>Nova senha (mínimo 6)</span><input name="nw" type="password" autocomplete="new-password" minlength="6" required></label>
+  <label class="fld"><span>Nova senha</span><input name="nw" type="password" autocomplete="new-password" minlength="8" required></label>
+  <label class="fld"><span>Repita a nova senha</span><input name="nw2" type="password" autocomplete="new-password" minlength="8" required></label>
   <button class="btn lg">Trocar</button></form>`);
-  $('#f', sh).onsubmit = async e => { e.preventDefault(); const f = e.target; try { await api('changePass', { old: f.old.value, nw: f.nw.value }); closeSheet(); toast('Senha trocada'); } catch (err) { toast(err.message); } };
+  $('#f', sh).onsubmit = async e => {
+    e.preventDefault(); const f = e.target; if (f.nw.value !== f.nw2.value) return toast('As senhas novas não são iguais');
+    try { const r = await api('changePass', { old: f.old.value, nw: f.nw.value }); if (r.token) { session.token = r.token; localStorage.setItem('ced_session', JSON.stringify(session)); } closeSheet(); toast('Senha trocada'); } catch (err) { toast(err.message); }
+  };
+}
+function sheetEsqueci(user) {
+  const sh = openSheet(`<h2>Esqueci a senha</h2><p class="lead">Mandamos um código de 6 números para o e-mail cadastrado do usuário. Ele vale por 15 minutos.</p>
+  <form id="f1"><label class="fld"><span>Usuário</span><input name="user" value="${esc(user)}" autocapitalize="none" autocorrect="off" spellcheck="false" required ${user ? '' : 'autofocus'}></label><button class="btn lg">Enviar código</button></form>
+  <form id="f2" style="display:none"><label class="fld"><span>Código do e-mail</span><input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required></label>
+  <label class="fld"><span>Nova senha (8+ caracteres, letras e números)</span><input name="nw" type="password" autocomplete="new-password" minlength="8" required></label>
+  <label class="fld"><span>Repita a nova senha</span><input name="nw2" type="password" autocomplete="new-password" minlength="8" required></label>
+  <button class="btn lg">Trocar senha e entrar</button></form>`);
+  let u = '';
+  $('#f1', sh).onsubmit = async e => {
+    e.preventDefault(); u = e.target.user.value.trim().toLowerCase(); const b = e.target.querySelector('button'); b.textContent = 'Enviando…';
+    try { await api('forgot', { user: u }); $('#f1', sh).style.display = 'none'; $('#f2', sh).style.display = ''; sh.querySelector('.lead').textContent = 'Se o usuário estiver certo, o código chega em instantes. Confira também o spam.'; $('#f2', sh).code.focus(); }
+    catch (err) { toast(err.message); b.textContent = 'Enviar código'; }
+  };
+  $('#f2', sh).onsubmit = async e => {
+    e.preventDefault(); const f = e.target; if (f.nw.value !== f.nw2.value) return toast('As senhas não são iguais');
+    try {
+      const r = await api('reset', { user: u, code: f.code.value, nw: f.nw.value });
+      session = { token: r.token, nome: r.user.nome, login: r.user.login }; localStorage.setItem('ced_session', JSON.stringify(session));
+      closeSheet(); $('#root').innerHTML = ''; S.data = null; render(); load(); toast('Senha trocada. Bem-vindo de volta!');
+    } catch (err) { toast(err.message); }
+  };
 }
 
 /* ================= ACTIONS ================= */
@@ -993,7 +1026,7 @@ document.addEventListener('click', e => {
 function positionKnob() { const s = $('.seg'); if (!s) return; const b = s.querySelector('button.on'), k = s.querySelector('.knob'); if (b && k) { k.style.left = b.offsetLeft + 'px'; k.style.width = b.offsetWidth + 'px'; } }
 
 /* ================= FX ================= */
-let toastT; function toast(m) { const t = $('#toast'); t.innerHTML = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2400); }
+let toastT; function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2400); }
 function celebrar() { const h = $('.hero'); if (h) h.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.02)' }, { transform: 'scale(1)' }], { duration: 500, easing: 'cubic-bezier(.34,1.56,.64,1)' }); }
 const fx = $('#fx'), ctx = fx.getContext('2d'); let parts = [], fxOn = false;
 function sizeFx() { fx.width = innerWidth * devicePixelRatio; fx.height = innerHeight * devicePixelRatio; ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0); }
