@@ -286,6 +286,54 @@ canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:90}
 .del{color:var(--muted);width:34px;height:34px;border-radius:10px;display:grid;place-items:center}
 .del:active{background:var(--coralSoft);color:var(--coral)}
 .note{font-size:12.5px;color:var(--muted);line-height:1.5;padding:4px 6px}
+
+/* consultor */
+.cons{display:flex;flex-direction:column;min-height:calc(100dvh - 260px)}
+.orbwrap{display:flex;flex-direction:column;align-items:center;padding:10px 0 14px}
+.orbwrap.om .orb{width:72px;height:72px}
+.orbwrap.om .ost{margin-top:8px;font-size:11px}
+.orb{width:128px;height:128px;border-radius:50%;position:relative;transition:width .5s var(--ease),height .5s var(--ease);cursor:pointer}
+.orb .core{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 32% 28%,#F4FFD0 0,#D7F57A 14%,#2FCB8E 42%,#17604A 72%,#0E3B2C 100%);box-shadow:0 22px 50px -14px rgba(47,203,142,.65),inset 0 -12px 30px rgba(0,0,0,.28),inset 0 8px 20px rgba(255,255,255,.25);animation:breathe 4.5s ease-in-out infinite}
+.orb .core:after{content:"";position:absolute;inset:14%;border-radius:50%;background:conic-gradient(from 0deg,transparent,rgba(255,255,255,.35),transparent 40%);filter:blur(6px);animation:spin 6s linear infinite;mix-blend-mode:overlay}
+.orb i{position:absolute;inset:0;border-radius:50%;border:2px solid rgba(47,203,142,.45);opacity:0;pointer-events:none}
+.orb.ouvindo i{animation:ripple 1.6s var(--ease) infinite}.orb.ouvindo i:nth-child(2){animation-delay:.5s}.orb.ouvindo i:nth-child(3){animation-delay:1s}
+.orb.ouvindo .core{background:radial-gradient(circle at 32% 28%,#FFFFFF 0,#C9C1FF 16%,#7464F0 48%,#3D2FB8 80%,#221E45);animation:listen .7s ease-in-out infinite alternate;box-shadow:0 22px 50px -14px rgba(116,100,240,.75),inset 0 -12px 30px rgba(0,0,0,.28)}
+.orb.ouvindo i{border-color:rgba(116,100,240,.55)}
+.orb.pensando .core{animation:think 1.4s ease-in-out infinite}
+.orb.pensando .core:after{animation-duration:1.1s;mix-blend-mode:normal}
+.orb.falando .core{animation:talk .32s ease-in-out infinite alternate}
+.orb.falando i{animation:ripple 2.2s var(--ease) infinite}.orb.falando i:nth-child(2){animation-delay:.7s}.orb.falando i:nth-child(3){animation-delay:1.4s}
+@keyframes breathe{50%{transform:scale(1.04)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes ripple{0%{transform:scale(1);opacity:.8}100%{transform:scale(1.7);opacity:0}}
+@keyframes listen{from{transform:scale(.96)}to{transform:scale(1.08)}}
+@keyframes think{0%,100%{transform:scale(1) rotate(0)}50%{transform:scale(.93) rotate(8deg);filter:hue-rotate(25deg) brightness(1.1)}}
+@keyframes talk{from{transform:scale(1)}to{transform:scale(1.07)}}
+.ost{margin-top:12px;font-size:12.5px;font-weight:800;color:var(--muted);letter-spacing:.04em;text-transform:uppercase;min-height:16px}
+.chat{display:flex;flex-direction:column;gap:10px;padding:4px 0 8px}
+.bub{max-width:86%;padding:12px 14px;border-radius:20px;font-size:14.5px;line-height:1.5;animation:rise .4s var(--ease) both;white-space:pre-wrap;word-wrap:break-word}
+.bub.eu{align-self:flex-end;background:linear-gradient(145deg,var(--brand3),var(--brand));color:#F4F1E6;border-bottom-right-radius:6px}
+.bub.ia{align-self:flex-start;background:var(--surface);box-shadow:var(--shadow);border-bottom-left-radius:6px}
+.bub .who2{display:block;font-size:11px;font-weight:800;opacity:.7;margin-bottom:3px;letter-spacing:.03em}
+.bub.ia .tts{float:right;margin:-4px -6px 0 8px;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;color:var(--muted)}
+.bub.ia .tts svg{width:17px;height:17px}
+.bub.pend{background:var(--amberSoft);box-shadow:none;font-size:13px}
+.dots{display:inline-flex;gap:4px;padding:4px 2px}.dots i{width:7px;height:7px;border-radius:50%;background:var(--brand3);animation:dot 1s infinite}.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes dot{0%,100%{opacity:.25;transform:translateY(0)}50%{opacity:1;transform:translateY(-4px)}}
+.sugs{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:6px 0 10px}
+.sugs button{padding:9px 12px;border-radius:14px;background:var(--surface);box-shadow:var(--shadow);font-size:12.5px;font-weight:700;animation:rise .5s var(--ease) both}
+.composer{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--safeB) + 90px);width:min(488px,calc(100% - 24px));z-index:29;gap:8px;align-items:center;padding:6px;border-radius:22px;background:color-mix(in srgb,var(--surface) 85%,transparent);backdrop-filter:blur(20px) saturate(1.6);-webkit-backdrop-filter:blur(20px) saturate(1.6);box-shadow:0 10px 30px -10px rgba(0,0,0,.25),inset 0 0 0 1px var(--line)}
+.app.on-cons .composer{display:flex}
+.app.on-cons{padding-bottom:calc(var(--safeB) + 170px)}
+.composer input{flex:1;min-width:0;height:44px;border:0;background:transparent;outline:none;font-size:16px;font-weight:600;padding:0 8px}
+.composer .cb{width:44px;height:44px;border-radius:15px;display:grid;place-items:center;flex:none;color:var(--muted);transition:transform .2s var(--spring)}
+.composer .cb:active{transform:scale(.88)}
+.composer .cb svg{width:22px;height:22px}
+.composer .mic{background:linear-gradient(145deg,#8B7DFF,#5646D8);color:#fff;box-shadow:0 8px 18px -6px rgba(86,70,216,.7)}
+.composer .mic.on{background:linear-gradient(145deg,#E8553F,#B8321E);animation:listen .7s ease-in-out infinite alternate}
+.composer .send{background:var(--brand3);color:#fff}
+.composer .vz.on{color:var(--brand3)}
+.nav button{font-size:9.5px}
 </style>
 </head>
 <body>
@@ -354,6 +402,11 @@ const ICONS = {
   pet: '<circle cx="5.5" cy="11" r="2"/><circle cx="9" cy="6.5" r="2"/><circle cx="15" cy="6.5" r="2"/><circle cx="18.5" cy="11" r="2"/><path d="M8 17.5c0-2.5 1.8-4.5 4-4.5s4 2 4 4.5c0 1.6-1.2 2.5-2.5 2.5-.6 0-1-.3-1.5-.3s-.9.3-1.5.3C9.2 20 8 19.1 8 17.5z"/>',
   pizza: '<path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/>',
   sino: '<path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>',
+  voz: '<path d="M12 4v16M8 8v8M4 10.5v3M16 7v10M20 10v4"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>',
+  enviar: '<path d="M4 12l16-8-6 16-2.6-6.4z"/><path d="M11.4 13.6 20 4"/>',
+  som: '<path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>',
+  mudo: '<path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>',
   estrela: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>'
 };
 const ic = (n, cls = '') => `<svg class="i ${cls}" viewBox="0 0 24 24">${ICONS[n] || ICONS.outros}</svg>`;
@@ -431,6 +484,9 @@ async function mockApi(action, p) {
     case 'saveRecorrente': { const r = db.recorrentes.find(r => r.id === p.rec.id); if (r) Object.assign(r, p.rec); else db.recorrentes.push({ ...p.rec, id: uid(), ativo: true }); break; }
     case 'delRecorrente': db.recorrentes = db.recorrentes.filter(r => r.id !== p.id); break;
     case 'changePass': return { ok: true };
+    case 'cHist': return { msgs: db.cons || [], info: { temChave: false, admin: true, modelo: 'demo' } };
+    case 'cKey': return { error: 'No modo demonstração não dá para ligar a chave.' };
+    case 'cAsk': { await new Promise(r => setTimeout(r, 900)); const m = { id: uid(), data: new Date().toISOString(), quem: who, pergunta: p.q, resposta: 'Modo demonstração: no app de verdade, quem responde aqui é o Claude, olhando os números do mês.', status: 'ok' }; db.cons = [...(db.cons || []), m]; mockDB.set(db); return { msg: m, info: { temChave: true, admin: true } }; }
     case 'forgot': return { ok: true };
     case 'reset': return { token: 'demo-' + uid(), user: { login: p.user, nome: 'Demo' } };
   }
@@ -582,13 +638,14 @@ const ring = (pct, size = 118, sw = 11, grad = 'gr', inner = '') => {
 function render() {
   const root = $('#root');
   if (!session) return renderLogin();
-  if (!$('.app')) root.innerHTML = shell();
+  if (!$('.app')) { root.innerHTML = shell(); cVozBtn(); }
   $('#mesNome').textContent = mesNome(S.mes);
   document.querySelectorAll('.nav [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === S.tab));
   const v = $('#view');
   if (!S.data) { v.innerHTML = skeleton(); return; }
   const D = S.data, K = calc(D);
-  const html = { inicio: vInicio, contas: vContas, gastos: vGastos, dividas: vDividas, metas: vMetas }[S.tab](D, K);
+  $('.app').classList.toggle('on-cons', S.tab === 'consultor'); if (S.tab === 'consultor') cInit();
+  const html = { inicio: vInicio, contas: vContas, gastos: vGastos, dividas: vDividas, metas: vMetas, consultor: vConsultor }[S.tab](D, K);
   const changed = v.dataset.tab !== S.tab; v.dataset.tab = S.tab;
   v.innerHTML = `<div class="${changed ? 'view' : ''}">${html}</div>`;
   if (!changed) v.querySelectorAll('.item,.steps li,.debt').forEach(e => e.style.animation = 'none');
@@ -605,11 +662,14 @@ function shell() {
   <nav class="nav">
     <button data-tab="inicio">${ic('inicio')}Início</button>
     <button data-tab="contas">${ic('lista')}Contas</button>
-    <button class="fab" data-act="add" aria-label="Lançar">${ic('plus')}</button>
     <button data-tab="gastos">${ic('pizza')}Gastos</button>
+    <button class="fab" data-act="add" aria-label="Lançar">${ic('plus')}</button>
     <button data-tab="dividas">${ic('cartao')}Dívidas</button>
     <button data-tab="metas">${ic('alvo')}Metas</button>
-  </nav></div>`;
+    <button data-tab="consultor">${ic('voz')}Consultor</button>
+  </nav>
+  <div class="composer"><button class="cb vz" data-act="c-voz" aria-label="Falar as respostas">${ic('som')}</button><input id="cIn" placeholder="Pergunte ou diga um gasto…" enterkeyhint="send" autocomplete="off"><button class="cb send" data-act="c-send" aria-label="Enviar" style="display:none">${ic('enviar')}</button><button class="cb mic" data-act="c-mic" aria-label="Falar">${ic('mic')}</button></div>
+  </div>`;
 }
 const skeleton = () => `<div class="sk" style="height:60px;margin-bottom:14px;width:60%"></div><div class="sk" style="height:200px;border-radius:24px;margin-bottom:14px"></div><div class="sk" style="height:160px;border-radius:24px;margin-bottom:14px"></div><div class="sk" style="height:220px;border-radius:24px"></div>`;
 function renderError() { const v = $('#view'); if (v) v.innerHTML = `<div class="card empty"><span class="serif">Sem conexão com a planilha</span>Confira a internet e tente de novo.<br><br><button class="btn" data-act="reload">${ic('sync')} Tentar de novo</button></div>`; }
@@ -1010,6 +1070,7 @@ function sheetMenu() {
     <button class="bigact" data-act="ajustes"><span class="ic" style="background:var(--mintSoft);color:#11875C">${ic('ajustes')}</span><span><b>Ajustes do mês</b><small>Valor do dia a dia: ${brl0(D ? D.config.dia_a_dia : 3000)}</small></span></button>
     <button class="bigact" data-act="recorrentes"><span class="ic" style="background:var(--violetSoft);color:#5646D8">${ic('calendario')}</span><span><b>Contas e entradas fixas</b><small>O que se repete todo mês</small></span></button>
     <button class="bigact" data-act="reload"><span class="ic" style="background:var(--surface);color:var(--ink2)">${ic('sync')}</span><span><b>Atualizar agora</b><small>Buscar o que a ${session.nome === 'Dani' ? 'Rodrigo' : 'Dani'} lançou</small></span></button>
+    ${session.login === 'rodrigocfl' || MOCK ? `<button class="bigact" data-act="c-chave"><span class="ic" style="background:var(--violetSoft);color:#5646D8">${ic('voz')}</span><span><b>Consultor ao vivo</b><small>${C.info && C.info.temChave ? 'Ligado' : 'Colocar a chave da API do Claude'}</small></span></button>` : ''}
     <button class="bigact" data-act="senha"><span class="ic" style="background:var(--amberSoft);color:#B06D06">${ic('chave')}</span><span><b>Trocar senha</b><small>Recomendado no primeiro acesso</small></span></button>
     <button class="bigact" data-act="sair"><span class="ic" style="background:var(--coralSoft);color:#C23A26">${ic('sair')}</span><span><b>Sair</b><small>Trocar de perfil</small></span></button>
   </div>`.replace('a Rodrigo', 'o Rodrigo'));
@@ -1066,6 +1127,124 @@ function sheetEsqueci(user) {
   };
 }
 
+
+/* ================= CONSULTOR ================= */
+const C = { msgs: [], info: null, st: 'idle', loaded: false, loading: false, rec: null, voz: localStorage.getItem('ced_voz') || 'auto', porVoz: false };
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const C_ST = { idle: 'Toque para falar', ouvindo: 'Ouvindo…', pensando: 'Pensando…', falando: 'Falando' };
+async function cInit(force) {
+  if ((C.loaded && !force) || C.loading) return; C.loading = true;
+  try { const r = await api('cHist'); C.msgs = r.msgs || []; C.info = r.info; C.loaded = true; if (S.tab === 'consultor') { render(); cScroll(); } }
+  catch (e) { toast(e.message); } finally { C.loading = false; }
+}
+function cSet(st) {
+  C.st = st; const o = $('.orb'); if (o) o.className = 'orb ' + st; const t = $('.ost'); if (t) t.textContent = C_ST[st] || '';
+  const m = $('.composer .mic'); if (m) m.classList.toggle('on', st === 'ouvindo');
+}
+function cScroll() { requestAnimationFrame(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' })); }
+const C_SUG = () => session.nome === 'Dani'
+  ? ['Como estamos este mês?', 'Quanto ainda dá pra gastar no mercado?', 'O que vence esta semana?', 'Gastei 60 na farmácia']
+  : ['Como estamos este mês?', 'Dá pra guardar alguma coisa?', 'Qual dívida pago primeiro?', 'Onde estamos gastando demais?', 'Gastei 80 no mercado'];
+function vConsultor(D, K) {
+  const ms = C.msgs, mini = ms.length > 0;
+  const semChave = C.info && !C.info.temChave;
+  const bub = m => {
+    const outro = m.quem && m.quem !== session.nome;
+    let h = `<div class="bub eu">${outro ? `<span class="who2">${esc(m.quem)}</span>` : ''}${esc(m.pergunta)}</div>`;
+    if (m.status === 'pensando') h += `<div class="bub ia"><span class="dots"><i></i><i></i><i></i></span></div>`;
+    else if (m.status === 'pendente') h += `<div class="bub ia pend">Anotei. O consultor ao vivo ainda não está ligado, então eu respondo esta pergunta na próxima conciliação (segunda à tarde).</div>`;
+    else if (m.status === 'erro') h += `<div class="bub ia pend">Não consegui responder agora. Tente de novo em instantes.</div>`;
+    else if (m.resposta) h += `<div class="bub ia"><button class="tts" data-act="c-say:${esc(m.id)}" aria-label="Ouvir">${ic('som')}</button>${esc(m.resposta)}</div>`;
+    return h;
+  };
+  return `<div class="cons">
+  <div class="orbwrap ${mini ? 'om' : ''}"><div class="orb ${C.st}" data-act="c-mic"><i></i><i></i><i></i><span class="core"></span></div><div class="ost">${C_ST[C.st]}</div></div>
+  ${!mini ? `<div class="hello" style="text-align:center"><small>Consultor da casa</small><h1>Fala comigo, <em>${esc(session.nome)}</em></h1></div>
+    <p class="note" style="text-align:center;margin:-6px 10px 12px">Pergunte sobre o mês, as contas e as dívidas, ou só diga o que gastou que eu lanço pra você.</p>` : ''}
+  ${semChave && C.info.admin ? `<div class="card" style="background:var(--violetSoft)"><h3>${ic('bulb')} Ligar o consultor ao vivo</h3><p class="note" style="padding:8px 0 0">Para eu responder na hora, o app precisa de uma chave da API do Claude. Sem ela, as perguntas ficam anotadas e eu respondo na conciliação de segunda.</p><button class="btn" data-act="c-chave" style="margin-top:10px">${ic('chave')} Colocar a chave</button></div>` : ''}
+  <div class="chat">${ms.map(bub).join('')}</div>
+  ${ms.length < 2 ? `<div class="sugs">${C_SUG().map((s, i) => `<button data-act="c-sug:${i}" style="animation-delay:${i * 60}ms">${esc(s)}</button>`).join('')}</div>` : ''}
+  </div>`;
+}
+function cCtx() {
+  const D = S.data; if (!D) return '{}';
+  const K = calc(D), r = v => Math.round(Number(v) || 0);
+  const G = K.L.filter(l => l.tipo === 'gasto'), cat = {}, catp = {}, lug = {};
+  G.forEach(l => { cat[l.categoria] = r((cat[l.categoria] || 0) + Number(l.valor)); const k = (l.descricao || l.categoria).trim(); lug[k] = r((lug[k] || 0) + Number(l.valor)); });
+  D.lanc.filter(l => l.mes === shiftMes(D.mes, -1) && l.tipo === 'gasto').forEach(l => catp[l.categoria] = r((catp[l.categoria] || 0) + Number(l.valor)));
+  const ext = {}; K.L.filter(l => l.tipo === 'entrada').forEach(l => ext[l.categoria] = r((ext[l.categoria] || 0) + Number(l.valor)));
+  return JSON.stringify({
+    mes_na_tela: D.mes,
+    dia_a_dia: { meta: K.meta, gasto_ate_agora: r(K.gasto), sobra_prevista_para_o_dia_a_dia: r(K.paraDia), falta: r(K.falta), sobra: r(K.sobra) },
+    entradas: { fixas_previstas: K.ents.map(c => ({ nome: c.nome, valor: r(c.valor), recebida: !!c.pago })), extras_no_mes: ext },
+    contas: K.contas.map(c => ({ nome: c.nome, dia: c.dia, valor: r(c.valor), situacao: K.status(c), pago_por: c.quem || undefined })),
+    disponivel_em_caixa_estimado: r(K.disponivel),
+    gastos_por_categoria: cat, gastos_mes_anterior: catp,
+    maiores_gastos: Object.entries(lug).sort((a, b) => b[1] - a[1]).slice(0, 8),
+    dividas: K.dividas.map(d => ({ credor: d.credor, parcela: r(d.parcela), parcelas_atrasadas: Number(d.atrasadas) || 0, em_atraso: r(d.emAtraso), prioridade: d.prioridade, situacao: d.situacao, pago_no_mes: r(d.pago) })),
+    metas: D.metas.map(m => ({ nome: m.nome, alvo: r(m.alvo), guardado: r(K.metaTot(m)), prazo: m.prazo || undefined })),
+    renda_extra: { fonte: FONTE().titulo, ultimos_meses: K.hist.map(h => [h.mes, r(h.v)]), piso: K.piso },
+    avisos_do_app: avisos(D, K).map(a => a.t.replace(/<[^>]+>/g, ''))
+  });
+}
+async function cAsk(q, porVoz) {
+  q = String(q || '').trim(); if (!q || C.st === 'pensando') return;
+  const inp = $('#cIn'); if (inp) { inp.value = ''; cInput(); }
+  C.porVoz = !!porVoz; vib(10);
+  const tmp = { id: 'tmp' + uid(), quem: session.nome, pergunta: q, status: 'pensando' };
+  C.msgs.push(tmp); cSet('pensando'); render(); cScroll();
+  try {
+    const r = await api('cAsk', { q, ctx: cCtx() });
+    C.msgs[C.msgs.indexOf(tmp)] = r.msg; if (r.info) C.info = r.info;
+    cSet('idle'); render(); cScroll();
+    if (r.reload) { load(S.mes, true); confetti(30); }
+    if (r.msg.resposta && (C.voz === 'on' || (C.voz === 'auto' && C.porVoz))) cSay(r.msg.resposta);
+  } catch (e) { C.msgs.splice(C.msgs.indexOf(tmp), 1); cSet('idle'); render(); toast(e.message); }
+}
+function cVoice() {
+  if (!('speechSynthesis' in window)) return null;
+  const vs = speechSynthesis.getVoices().filter(v => /^pt[-_]BR/i.test(v.lang));
+  return vs.find(v => /Natural|Online|Neural/i.test(v.name)) || vs.find(v => /Google/i.test(v.name)) || vs.find(v => /Luciana|Francisca|Thalita/i.test(v.name)) || vs[0] || null;
+}
+function cSay(t) {
+  if (!('speechSynthesis' in window)) return toast('Este aparelho não lê em voz alta');
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(t.replace(/R\$\s?/g, '').replace(/[*#_]/g, ''));
+  u.lang = 'pt-BR'; const v = cVoice(); if (v) u.voice = v; u.rate = 1.05; u.pitch = 1;
+  u.onstart = () => cSet('falando'); u.onend = u.onerror = () => { if (C.st === 'falando') cSet('idle'); };
+  speechSynthesis.speak(u);
+}
+if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = () => { };
+function cMic() {
+  if (C.st === 'ouvindo' && C.rec) { C.rec.stop(); return; }
+  if (C.st === 'falando') { speechSynthesis.cancel(); cSet('idle'); return; }
+  if (C.st === 'pensando') return;
+  if (!SR) { toast('Este navegador não ouve voz. Digite a pergunta.'); const i = $('#cIn'); if (i) i.focus(); return; }
+  try { speechSynthesis && speechSynthesis.cancel(); } catch (e) { }
+  const r = new SR(); r.lang = 'pt-BR'; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
+  let txt = '';
+  r.onresult = e => { txt = Array.from(e.results).map(x => x[0].transcript).join(''); const i = $('#cIn'); if (i) { i.value = txt; cInput(); } };
+  r.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') toast('Libere o microfone para o app'); else if (e.error === 'no-speech') toast('Não ouvi nada. Toque e fale de novo.'); };
+  r.onend = () => { C.rec = null; if (C.st === 'ouvindo') cSet('idle'); if (txt.trim()) cAsk(txt, true); };
+  C.rec = r; vib(15); cSet('ouvindo'); r.start();
+}
+function cInput() { const i = $('#cIn'), has = i && i.value.trim(); const s = $('.composer .send'), m = $('.composer .mic'); if (s) s.style.display = has ? '' : 'none'; if (m) m.style.display = has ? 'none' : ''; }
+function cVozBtn() { const b = $('.composer .vz'); if (!b) return; b.classList.toggle('on', C.voz === 'on'); b.innerHTML = ic(C.voz === 'off' ? 'mudo' : 'som'); }
+document.addEventListener('input', e => { if (e.target.id === 'cIn') cInput(); });
+document.addEventListener('keydown', e => { if (e.target.id === 'cIn' && e.key === 'Enter') { e.preventDefault(); cAsk(e.target.value); } });
+function sheetChave() {
+  openSheet(`<h2>Consultor ao vivo</h2><p class="lead">Crie uma chave em <b>platform.claude.com</b> (menu API Keys), com crédito na conta, e cole aqui. Ela fica guardada só no servidor do app, nunca na planilha nem no celular. Cada pergunta custa centavos.</p>
+  <form id="fKey"><label class="fld"><span>Chave da API</span><input name="k" type="password" autocomplete="off" placeholder="sk-ant-…" autofocus></label>
+  <button class="btn" style="width:100%;height:50px;justify-content:center">${ic('check')} Testar e salvar</button></form>
+  ${C.info && C.info.temChave ? `<button class="addrow" data-act="c-semchave" style="margin-top:12px">Desligar o consultor ao vivo</button>` : ''}`, sh => {
+    sh.querySelector('#fKey').onsubmit = async e => {
+      e.preventDefault(); const k = e.target.k.value.trim(); if (!k) return;
+      try { const r = await api('cKey', { key: k }); C.info = r.info; closeSheet(); render(); toast('Consultor ao vivo ligado'); confetti(60); }
+      catch (err) { toast(err.message); }
+    };
+  });
+}
+
 /* ================= ACTIONS ================= */
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-act],[data-tab]'); if (!t) return;
@@ -1103,6 +1282,13 @@ document.addEventListener('click', e => {
     case 'del-rec': { const r = S.data.recorrentes.find(r => r.id === args[0]); if (!r || !confirm(`Tirar ${r.nome} dos próximos meses?`)) break; mutate(D => D.recorrentes = D.recorrentes.filter(x => x.id !== r.id), 'delRecorrente', { id: r.id }, 'Removida dos próximos meses').then(() => sheetRec()); break; }
     case 'senha': sheetSenha(); break;
     case 'sair': logout(); break;
+    case 'c-mic': cMic(); break;
+    case 'c-send': cAsk($('#cIn').value); break;
+    case 'c-sug': cAsk(C_SUG()[Number(args[0])]); break;
+    case 'c-say': { const m = C.msgs.find(m => m.id === args.join(':')); if (m) { if (C.st === 'falando') { speechSynthesis.cancel(); cSet('idle'); } else cSay(m.resposta); } break; }
+    case 'c-voz': C.voz = C.voz === 'auto' ? 'on' : C.voz === 'on' ? 'off' : 'auto'; localStorage.setItem('ced_voz', C.voz); cVozBtn(); toast(C.voz === 'on' ? 'Vou falar todas as respostas' : C.voz === 'off' ? 'Respostas só em texto' : 'Falo quando você perguntar por voz'); break;
+    case 'c-chave': closeSheet(true); sheetChave(); break;
+    case 'c-semchave': if (confirm('Desligar o consultor ao vivo?')) api('cKey', { key: '' }).then(r => { C.info = r.info; closeSheet(); render(); toast('Desligado'); }).catch(e => toast(e.message)); break;
     case 'reload': closeSheet(); load(S.mes); toast('Atualizando…'); break;
   }
 });
