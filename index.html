@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Casa em Dia">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://script.google.com https://script.googleusercontent.com; media-src blob: data:; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -1070,7 +1070,7 @@ function sheetMenu() {
     <button class="bigact" data-act="ajustes"><span class="ic" style="background:var(--mintSoft);color:#11875C">${ic('ajustes')}</span><span><b>Ajustes do mês</b><small>Valor do dia a dia: ${brl0(D ? D.config.dia_a_dia : 3000)}</small></span></button>
     <button class="bigact" data-act="recorrentes"><span class="ic" style="background:var(--violetSoft);color:#5646D8">${ic('calendario')}</span><span><b>Contas e entradas fixas</b><small>O que se repete todo mês</small></span></button>
     <button class="bigact" data-act="reload"><span class="ic" style="background:var(--surface);color:var(--ink2)">${ic('sync')}</span><span><b>Atualizar agora</b><small>Buscar o que a ${session.nome === 'Dani' ? 'Rodrigo' : 'Dani'} lançou</small></span></button>
-    ${session.login === 'rodrigocfl' || MOCK ? `<button class="bigact" data-act="c-chave"><span class="ic" style="background:var(--violetSoft);color:#5646D8">${ic('voz')}</span><span><b>Consultor ao vivo</b><small>${C.info && C.info.temChave ? 'Ligado' : 'Colocar a chave da API do Claude'}</small></span></button>` : ''}
+    ${session.login === 'rodrigocfl' || MOCK ? `<button class="bigact" data-act="c-chave"><span class="ic" style="background:var(--violetSoft);color:#5646D8">${ic('voz')}</span><span><b>Consultor ao vivo</b><small>${C.info && C.info.temChave ? 'Ligado' : 'Colocar a chave da API do Claude'}${C.info && C.info.temVoz ? ' · voz do Gemini' : ''}</small></span></button>` : ''}
     <button class="bigact" data-act="senha"><span class="ic" style="background:var(--amberSoft);color:#B06D06">${ic('chave')}</span><span><b>Trocar senha</b><small>Recomendado no primeiro acesso</small></span></button>
     <button class="bigact" data-act="sair"><span class="ic" style="background:var(--coralSoft);color:#C23A26">${ic('sair')}</span><span><b>Sair</b><small>Trocar de perfil</small></span></button>
   </div>`.replace('a Rodrigo', 'o Rodrigo'));
@@ -1198,7 +1198,7 @@ async function cAsk(q, porVoz) {
     C.msgs[C.msgs.indexOf(tmp)] = r.msg; if (r.info) C.info = r.info;
     cSet('idle'); render(); cScroll();
     if (r.reload) { load(S.mes, true); confetti(30); }
-    if (r.msg.resposta && (C.voz === 'on' || (C.voz === 'auto' && C.porVoz))) cSay(r.msg.resposta);
+    if (r.msg.resposta && (C.voz === 'on' || (C.voz === 'auto' && C.porVoz))) cSay(r.msg.resposta, r.msg.id);
   } catch (e) { C.msgs.splice(C.msgs.indexOf(tmp), 1); cSet('idle'); render(); toast(e.message); }
 }
 function cVoice() {
@@ -1206,7 +1206,33 @@ function cVoice() {
   const vs = speechSynthesis.getVoices().filter(v => /^pt[-_]BR/i.test(v.lang));
   return vs.find(v => /Premium|Enhanced|Melhorad|Aprimorad|Natural|Online|Neural/i.test(v.name + ' ' + (v.voiceURI || ''))) || vs.find(v => /Google/i.test(v.name)) || vs.find(v => /Luciana|Francisca|Thalita/i.test(v.name)) || vs[0] || null;
 }
-function cSay(t) {
+const AUD = new Audio(); let audOk = false; const AUDC = {};
+const G_VOZES = [['Kore', 'Kore', 'feminina, firme'], ['Aoede', 'Aoede', 'feminina, leve'], ['Leda', 'Leda', 'feminina, jovem'], ['Charon', 'Charon', 'masculina, grave'], ['Orus', 'Orus', 'masculina, firme'], ['Puck', 'Puck', 'masculina, animada']];
+const gVoz = () => localStorage.getItem('ced_gvoz') || 'Kore';
+function audUnlock() { if (audOk) return; audOk = true; try { AUD.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA='; AUD.play().catch(() => { }); } catch (e) { } }
+function pcmWav(b64, mime) {
+  const bin = atob(b64), n = bin.length;
+  if (/wav|mpeg|mp3|ogg/i.test(mime || '')) { const u = new Uint8Array(n); for (let i = 0; i < n; i++) u[i] = bin.charCodeAt(i); return new Blob([u], { type: mime.split(';')[0] }); }
+  const rate = Number(((mime || '').match(/rate=(\d+)/) || [])[1]) || 24000;
+  const buf = new ArrayBuffer(44 + n), v = new DataView(buf), w = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+  w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n, true);
+  const u8 = new Uint8Array(buf, 44); for (let i = 0; i < n; i++) u8[i] = bin.charCodeAt(i);
+  return new Blob([buf], { type: 'audio/wav' });
+}
+function playBlob(b) {
+  try { speechSynthesis.cancel(); } catch (e) { }
+  AUD.onplaying = () => cSet('falando'); AUD.onended = AUD.onerror = AUD.onpause = () => { if (C.st === 'falando') cSet('idle'); };
+  AUD.src = URL.createObjectURL(b); AUD.play().catch(() => { cSet('idle'); toast('Toque no alto-falante da resposta para ouvir'); });
+}
+async function cSay(t, id) {
+  if (C.info && C.info.temVoz) {
+    const k = (id || t.slice(0, 40)) + '|' + gVoz();
+    if (AUDC[k]) return playBlob(AUDC[k]);
+    cSet('pensando'); const o = $('.ost'); if (o) o.textContent = 'Preparando a voz…';
+    try { const r = await api('cTts', { t, voz: gVoz() }); AUDC[k] = pcmWav(r.audio, r.mime); return playBlob(AUDC[k]); }
+    catch (e) { cSet('idle'); toast('Voz do Gemini falhou, usando a do aparelho'); }
+  }
   if (!('speechSynthesis' in window)) return toast('Este aparelho não lê em voz alta');
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(t.replace(/R\$\s?/g, '').replace(/[*#_]/g, ''));
@@ -1214,10 +1240,11 @@ function cSay(t) {
   u.onstart = () => cSet('falando'); u.onend = u.onerror = () => { if (C.st === 'falando') cSet('idle'); };
   speechSynthesis.speak(u);
 }
+function cStop() { try { AUD.pause(); } catch (e) { } try { speechSynthesis.cancel(); } catch (e) { } cSet('idle'); }
 if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = () => { };
 function cMic() {
   if (C.st === 'ouvindo' && C.rec) { C.rec.stop(); return; }
-  if (C.st === 'falando') { speechSynthesis.cancel(); cSet('idle'); return; }
+  if (C.st === 'falando') { cStop(); return; }
   if (C.st === 'pensando') return;
   if (!SR) { toast('Este navegador não ouve voz. Digite a pergunta.'); const i = $('#cIn'); if (i) i.focus(); return; }
   try { speechSynthesis && speechSynthesis.cancel(); } catch (e) { }
@@ -1231,12 +1258,22 @@ function cMic() {
 function cInput() { const i = $('#cIn'), has = i && i.value.trim(); const s = $('.composer .send'), m = $('.composer .mic'); if (s) s.style.display = has ? '' : 'none'; if (m) m.style.display = has ? 'none' : ''; }
 function cVozBtn() { const b = $('.composer .vz'); if (!b) return; b.classList.toggle('on', C.voz === 'on'); b.innerHTML = ic(C.voz === 'off' ? 'mudo' : 'som'); }
 document.addEventListener('input', e => { if (e.target.id === 'cIn') cInput(); });
-document.addEventListener('keydown', e => { if (e.target.id === 'cIn' && e.key === 'Enter') { e.preventDefault(); cAsk(e.target.value); } });
+document.addEventListener('keydown', e => { if (e.target.id === 'cIn' && e.key === 'Enter') { e.preventDefault(); audUnlock(); cAsk(e.target.value); } });
 function sheetChave() {
   openSheet(`<h2>Consultor ao vivo</h2><p class="lead">Crie uma chave em <b>platform.claude.com</b> (menu API Keys), com crédito na conta, e cole aqui. Ela fica guardada só no servidor do app, nunca na planilha nem no celular. Cada pergunta custa centavos.</p>
   <form id="fKey"><label class="fld"><span>Chave da API</span><input name="k" type="password" autocomplete="off" placeholder="sk-ant-…" autofocus></label>
   <button class="btn" style="width:100%;height:50px;justify-content:center">${ic('check')} Testar e salvar</button></form>
-  ${C.info && C.info.temChave ? `<button class="addrow" data-act="c-semchave" style="margin-top:12px">Desligar o consultor ao vivo</button>` : ''}`, sh => {
+  ${C.info && C.info.temChave ? `<button class="addrow" data-act="c-semchave" style="margin-top:12px">Desligar o consultor ao vivo</button>` : ''}
+  <h2 style="margin-top:26px">Voz do Gemini</h2><p class="lead">${C.info && C.info.temVoz ? 'Ligada. Escolha a voz:' : 'Crie uma chave grátis em <b>aistudio.google.com</b> (Get API key) e cole aqui. A resposta passa a ser falada pela voz do Gemini.'}</p>
+  ${C.info && C.info.temVoz ? '' : `<form id="fGem"><label class="fld"><span>Chave do Google AI Studio</span><input name="k" type="password" autocomplete="off" placeholder="AIza…"></label><button class="btn" style="width:100%;height:50px;justify-content:center">${ic('som')} Testar e salvar</button></form>`}
+  <div class="chips" style="margin-top:12px">${G_VOZES.map(v => `<button type="button" class="chip ${gVoz() === v[0] ? 'on' : ''}" data-act="g-voz:${v[0]}">${v[1]} <small style="font-weight:600;opacity:.7">${v[2]}</small></button>`).join('')}</div>
+  ${C.info && C.info.temVoz ? `<button class="addrow" data-act="g-sem">Desligar a voz do Gemini</button>` : ''}`, sh => {
+    const fg = sh.querySelector('#fGem');
+    if (fg) fg.onsubmit = async e => {
+      e.preventDefault(); audUnlock(); const k = e.target.k.value.trim(); if (!k) return;
+      try { const r = await api('gKey', { key: k }); C.info = r.info; closeSheet(); toast('Voz do Gemini ligada'); if (r.audio) playBlob(pcmWav(r.audio, r.mime)); }
+      catch (err) { toast(err.message); }
+    };
     sh.querySelector('#fKey').onsubmit = async e => {
       e.preventDefault(); const k = e.target.k.value.trim(); if (!k) return;
       try { const r = await api('cKey', { key: k }); C.info = r.info; closeSheet(); render(); toast('Consultor ao vivo ligado'); confetti(60); }
@@ -1282,10 +1319,12 @@ document.addEventListener('click', e => {
     case 'del-rec': { const r = S.data.recorrentes.find(r => r.id === args[0]); if (!r || !confirm(`Tirar ${r.nome} dos próximos meses?`)) break; mutate(D => D.recorrentes = D.recorrentes.filter(x => x.id !== r.id), 'delRecorrente', { id: r.id }, 'Removida dos próximos meses').then(() => sheetRec()); break; }
     case 'senha': sheetSenha(); break;
     case 'sair': logout(); break;
-    case 'c-mic': cMic(); break;
-    case 'c-send': cAsk($('#cIn').value); break;
-    case 'c-sug': cAsk(C_SUG()[Number(args[0])]); break;
-    case 'c-say': { const m = C.msgs.find(m => m.id === args.join(':')); if (m) { if (C.st === 'falando') { speechSynthesis.cancel(); cSet('idle'); } else cSay(m.resposta); } break; }
+    case 'c-mic': audUnlock(); cMic(); break;
+    case 'c-send': audUnlock(); cAsk($('#cIn').value); break;
+    case 'c-sug': audUnlock(); cAsk(C_SUG()[Number(args[0])]); break;
+    case 'g-voz': localStorage.setItem('ced_gvoz', args[0]); audUnlock(); document.querySelectorAll('[data-act^="g-voz:"]').forEach(b => b.classList.toggle('on', b.dataset.act === 'g-voz:' + args[0])); if (C.info && C.info.temVoz) cSay('Oi, ' + session.nome + '. É assim que eu vou falar com vocês.', 'amostra'); break;
+    case 'g-sem': if (confirm('Desligar a voz do Gemini?')) api('gKey', { key: '' }).then(r => { C.info = r.info; closeSheet(); toast('Voz do Gemini desligada'); }).catch(e => toast(e.message)); break;
+    case 'c-say': { audUnlock(); const m = C.msgs.find(m => m.id === args.join(':')); if (m) { if (C.st === 'falando') cStop(); else cSay(m.resposta, m.id); } break; }
     case 'c-voz': C.voz = C.voz === 'auto' ? 'on' : C.voz === 'on' ? 'off' : 'auto'; localStorage.setItem('ced_voz', C.voz); cVozBtn(); toast(C.voz === 'on' ? 'Vou falar todas as respostas' : C.voz === 'off' ? 'Respostas só em texto' : 'Falo quando você perguntar por voz'); break;
     case 'c-chave': closeSheet(true); sheetChave(); break;
     case 'c-semchave': if (confirm('Desligar o consultor ao vivo?')) api('cKey', { key: '' }).then(r => { C.info = r.info; closeSheet(); render(); toast('Desligado'); }).catch(e => toast(e.message)); break;
