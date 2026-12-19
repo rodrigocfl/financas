@@ -592,6 +592,18 @@ function calc(D) {
   return { L, ents, contas, fixPrev, fixRec, be, recebido, contasTot, contasPag, contasAbe, divPag, guard, gasto, disponivel, meta, paraDia, cob, falta, sobra, status, metaTot, dividas, dividaTot, hist, piso, prev3 };
 }
 
+function banco(D, K) {
+  const raw = String((D.config || {}).saldo_banco || ''); if (!raw.includes('|')) return null;
+  const [v, ts] = raw.split('|').map(Number); if (!(ts > 0)) return null;
+  const iso = new Date(ts).toISOString(), dia = new Date(ts - 3 * 3600e3).toISOString().slice(0, 10);
+  const depois = D.lanc.filter(l => String(l.criado || '') > iso);
+  let adj = 0;
+  depois.forEach(l => { const x = Number(l.valor) || 0; if (l.tipo === 'entrada' || l.tipo === 'retirar') adj += x; else adj -= x; });
+  K.contas.filter(c => c.pago && String(c.data_pago || '') > dia).forEach(c => adj -= Number(c.valor) || 0);
+  const est = v + adj, livre = est - K.contasAbe;
+  const dias = Math.floor((Date.now() - ts) / 864e5);
+  return { v, ts, est, adj, livre, dias, quando: new Date(ts).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) };
+}
 function sugestao(D, K) {
   const steps = [], t = today();
   const vencidas = K.contas.filter(c => K.status(c) === 'vencida');
@@ -701,7 +713,16 @@ function vInicio(D, K) {
   <div class="hello"><small>${saud()}, ${esc(session.nome)}</small><h1>${atual ? 'Como está a <em>casa</em> este mês' : `Resumo de <em>${MESES[Number(D.mes.split('-')[1]) - 1]}</em>`}</h1></div>
 
   ${avisosCard(D, K, 3)}
-  <div class="card hero">
+  ${(() => { const B = banco(D, K); return B && atual ? `<div class="card hero">
+    <div class="lbl">${ic('porco')} No Itaú agora${Math.abs(B.adj) >= 1 ? ' (estimado)' : ''}</div>
+    <div class="big num" data-count="${B.est}" data-key="disp">${brl(B.est)}</div>
+    <div class="sub">Conferido em ${B.quando}${Math.abs(B.adj) >= 1 ? `, ${B.adj < 0 ? 'menos' : 'mais'} ${brl0(Math.abs(B.adj))} lançados depois` : ''}. <u data-act="banco">Atualizar saldo</u></div>
+    <div class="stats">
+      <div class="stat"><span>A pagar no mês</span><b class="num" data-count="${K.contasAbe}" data-key="abe" data-fmt="brl0"></b></div>
+      <div class="stat"><span>${B.livre < 0 ? 'Falta para as contas' : 'Livre depois das contas'}</span><b class="num" style="color:${B.livre < 0 ? '#FFB4A6' : 'var(--lime)'}" data-count="${Math.abs(B.livre)}" data-key="livre" data-fmt="brl0"></b></div>
+      <div class="stat"><span>Gasto no dia a dia</span><b class="num" data-count="${K.gasto}" data-key="gst" data-fmt="brl0"></b></div>
+    </div>
+  </div>` : `<div class="card hero">
     <div class="lbl">${ic('porco')} Dinheiro disponível agora</div>
     <div class="big num" data-count="${K.disponivel}" data-key="disp">${brl(K.disponivel)}</div>
     <div class="sub">${K.fixRec < K.fixPrev && K.disponivel < 0 ? `Faltam marcar ${brl0(K.fixPrev - K.fixRec)} de entradas fixas. <u data-act="tab:contas" onclick="S.contasSeg='entrada'">Marcar recebidas</u>` : 'O que entrou menos o que já saiu no mês'}</div>
@@ -710,7 +731,8 @@ function vInicio(D, K) {
       <div class="stat"><span>Já pago</span><b class="num" data-count="${K.contasPag + K.divPag}" data-key="pag" data-fmt="brl0"></b></div>
       <div class="stat"><span>A pagar</span><b class="num" data-count="${K.contasAbe}" data-key="abe" data-fmt="brl0"></b></div>
     </div>
-  </div>
+    ${atual ? `<button class="btn" data-act="banco" style="margin-top:14px;background:rgba(255,255,255,.14);color:#fff">${ic('check')} Conferir com o banco</button>` : ''}
+  </div>`; })()}
 
   <div class="card">
     <h3>${ic('mercado')} Dia a dia <span class="pill ${K.falta > 0 ? 'a' : 'g'}">${K.falta > 0 ? 'Faltando' : 'Garantido'}</span></h3>
@@ -844,6 +866,10 @@ function avisos(D, K) {
   const tempo = atual ? t.d / dim : (D.mes < t.mes ? 1 : 0);
   const pg = K.meta ? K.gasto / K.meta : 0;
   const venc = K.contas.filter(c => K.status(c) === 'vencida'), logo = K.contas.filter(c => K.status(c) === 'logo');
+  const B = atual ? banco(D, K) : null;
+  if (B && B.livre < 0) out.push({ c: 'r', i: 'cartao', t: `Com <b>${brl0(B.est)}</b> no Itaú e <b>${brl0(K.contasAbe)}</b> em contas abertas, faltam <b>${brl0(-B.livre)}</b> para pôr tudo em dia.` });
+  if (B && B.dias >= 7) out.push({ c: 'a', i: 'sync', t: `O saldo do banco foi conferido há ${B.dias} dias. <u data-act="banco">Conferir de novo</u>.` });
+  if (!B && atual) out.push({ c: 'v', i: 'check', t: `Confira o saldo do Itaú para o app mostrar o dinheiro real. <u data-act="banco">Conferir agora</u>.` });
   if (venc.length) out.push({ c: 'r', i: 'alerta', t: `<b>${venc.length} conta(s) vencida(s)</b>: ${venc.map(c => esc(c.nome)).join(', ')} (${brl0(sum(venc))}).` });
   if (logo.length) out.push({ c: 'a', i: 'calendario', t: `Vence nos próximos dias: <b>${logo.map(c => esc(c.nome) + ' (dia ' + c.dia + ')').join(', ')}</b>.` });
   if (K.gasto > 0 && tempo > 0) {
@@ -1099,6 +1125,16 @@ function sheetAjustes() {
   const r = $('#dr', sh); r.oninput = () => { $('#dv', sh).textContent = brl0(r.value); vib(5); };
   $('#ds', sh).onclick = () => { const nv = Number(r.value); closeSheet(); mutate(D => D.config.dia_a_dia = nv, 'setConfig', { key: 'dia_a_dia', value: nv }, 'Ajuste salvo'); };
 }
+function sheetBanco() {
+  const B = banco(S.data, calc(S.data));
+  openSheet(`<h2>Conferir com o banco</h2><p class="lead">Abra o app do Itaú e digite o saldo da conta agora. O app usa esse número como ponto de partida e desconta o que for lançado depois.</p>
+  <form id="fBanco">${moneyFld('v', 'Saldo do Itaú agora', B ? B.est : '')}<button class="btn lg" style="width:100%">${ic('check')} Salvar saldo</button></form>`, sh => {
+    sh.querySelector('#fBanco').onsubmit = e => {
+      e.preventDefault(); const v = parseMoney(e.target.v.value); const val = v + '|' + Date.now();
+      closeSheet(); mutate(D => D.config.saldo_banco = val, 'setConfig', { key: 'saldo_banco', value: val }, 'Saldo conferido');
+    };
+  });
+}
 function sheetRec() {
   const R = S.data.recorrentes.slice().sort((a, b) => (a.tipo > b.tipo ? 1 : -1) || a.dia - b.dia);
   const row = r => `<div class="item">${icoBox(catDe(r.nome, r.tipo, r.categoria))}<div class="mid"><b>${esc(r.nome)}</b><small>Dia ${r.dia} · ${r.tipo === 'entrada' ? 'entrada' : 'conta'}</small></div><div class="val num">${brl(r.valor)}</div><button class="del" data-act="del-rec:${r.id}" aria-label="Remover">${ic('lixo')}</button></div>`;
@@ -1192,7 +1228,8 @@ function cCtx() {
     dia_a_dia: { meta: K.meta, gasto_ate_agora: r(K.gasto), sobra_prevista_para_o_dia_a_dia: r(K.paraDia), falta: r(K.falta), sobra: r(K.sobra) },
     entradas: { fixas_previstas: K.ents.map(c => ({ nome: c.nome, valor: r(c.valor), recebida: !!c.pago })), extras_no_mes: ext },
     contas: K.contas.map(c => ({ nome: c.nome, dia: c.dia, valor: r(c.valor), situacao: K.status(c), pago_por: c.quem || undefined })),
-    disponivel_em_caixa_estimado: r(K.disponivel),
+    controle_do_mes_entrou_menos_saiu: r(K.disponivel),
+    banco: (() => { const B = banco(D, K); return B ? { itau_estimado_agora: r(B.est), conferido_em: B.quando, contas_abertas_do_mes: r(K.contasAbe), livre_depois_das_contas: r(B.livre) } : 'saldo do banco ainda não conferido'; })(),
     gastos_por_categoria: cat, gastos_mes_anterior: catp,
     maiores_gastos: Object.entries(lug).sort((a, b) => b[1] - a[1]).slice(0, 8),
     dividas: K.dividas.map(d => ({ credor: d.credor, parcela: r(d.parcela), parcelas_atrasadas: Number(d.atrasadas) || 0, em_atraso: r(d.emAtraso), prioridade: d.prioridade, situacao: d.situacao, pago_no_mes: r(d.pago) })),
@@ -1370,6 +1407,7 @@ document.addEventListener('click', e => {
     case 'nova-meta': sheetMeta(); break;
     case 'menu': sheetMenu(); break;
     case 'ajustes': sheetAjustes(); break;
+    case 'banco': sheetBanco(); break;
     case 'recorrentes': sheetRec(); break;
     case 'del-rec': { const r = S.data.recorrentes.find(r => r.id === args[0]); if (!r || !confirm(`Tirar ${r.nome} dos próximos meses?`)) break; mutate(D => D.recorrentes = D.recorrentes.filter(x => x.id !== r.id), 'delRecorrente', { id: r.id }, 'Removida dos próximos meses').then(() => sheetRec()); break; }
     case 'senha': sheetSenha(); break;
