@@ -334,6 +334,19 @@ canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:90}
 .composer .send{background:var(--brand3);color:#fff}
 .composer .vz.on{color:var(--brand3)}
 .nav button{font-size:9.5px}
+
+/* modo conversa */
+.vmode{position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(var(--safeT) + 20px) 24px calc(var(--safeB) + 28px);background:radial-gradient(120% 80% at 50% 30%,#123D2E 0,#0A1A14 60%,#050B08 100%);color:#EAF5EF;opacity:0;transition:opacity .35s}
+.vmode.show{opacity:1}
+.vmode .vtop{width:100%;display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;opacity:.7}
+.vmode .orb{width:min(62vw,260px);height:min(62vw,260px)}
+.vmode .ost{color:#BFE9D3;font-size:14px;margin-top:22px}
+.vmode .vtxt{min-height:96px;max-height:30vh;overflow:auto;text-align:center;font-size:17px;line-height:1.5;color:#EAF5EF;padding:0 6px;font-weight:500}
+.vmode .vtxt small{display:block;font-size:13px;color:#8FB9A4;margin-bottom:8px;font-weight:700}
+.vmode .vbar{display:flex;gap:18px;align-items:center}
+.vmode .vbar button{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.1);color:#fff}
+.vmode .vbar button svg{width:26px;height:26px}
+.vmode .vbar .fim{background:#E8553F}
 </style>
 </head>
 <body>
@@ -402,6 +415,7 @@ const ICONS = {
   pet: '<circle cx="5.5" cy="11" r="2"/><circle cx="9" cy="6.5" r="2"/><circle cx="15" cy="6.5" r="2"/><circle cx="18.5" cy="11" r="2"/><path d="M8 17.5c0-2.5 1.8-4.5 4-4.5s4 2 4 4.5c0 1.6-1.2 2.5-2.5 2.5-.6 0-1-.3-1.5-.3s-.9.3-1.5.3C9.2 20 8 19.1 8 17.5z"/>',
   pizza: '<path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/>',
   sino: '<path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>',
+  fechar: '<path d="M6 6l12 12M18 6L6 18"/>',
   voz: '<path d="M12 4v16M8 8v8M4 10.5v3M16 7v10M20 10v4"/>',
   mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>',
   enviar: '<path d="M4 12l16-8-6 16-2.6-6.4z"/><path d="M11.4 13.6 20 4"/>',
@@ -668,7 +682,7 @@ function shell() {
     <button data-tab="metas">${ic('alvo')}Metas</button>
     <button data-tab="consultor">${ic('voz')}Consultor</button>
   </nav>
-  <div class="composer"><button class="cb vz" data-act="c-voz" aria-label="Falar as respostas">${ic('som')}</button><input id="cIn" placeholder="Pergunte ou diga um gasto…" enterkeyhint="send" autocomplete="off"><button class="cb send" data-act="c-send" aria-label="Enviar" style="display:none">${ic('enviar')}</button><button class="cb mic" data-act="c-mic" aria-label="Falar">${ic('mic')}</button></div>
+  <div class="composer"><button class="cb vz" data-act="c-voz" aria-label="Falar as respostas">${ic('som')}</button><input id="cIn" placeholder="Pergunte ou diga um gasto…" enterkeyhint="send" autocomplete="off"><button class="cb send" data-act="c-send" aria-label="Enviar" style="display:none">${ic('enviar')}</button><button class="cb mic" data-act="c-mic" aria-label="Falar">${ic('mic')}</button><button class="cb mic" data-act="v-on" aria-label="Modo conversa" style="background:linear-gradient(145deg,var(--mint),var(--brand))">${ic('voz')}</button></div>
   </div>`;
 }
 const skeleton = () => `<div class="sk" style="height:60px;margin-bottom:14px;width:60%"></div><div class="sk" style="height:200px;border-radius:24px;margin-bottom:14px"></div><div class="sk" style="height:160px;border-radius:24px;margin-bottom:14px"></div><div class="sk" style="height:220px;border-radius:24px"></div>`;
@@ -1138,7 +1152,7 @@ async function cInit(force) {
   catch (e) { toast(e.message); } finally { C.loading = false; }
 }
 function cSet(st) {
-  C.st = st; const o = $('.orb'); if (o) o.className = 'orb ' + st; const t = $('.ost'); if (t) t.textContent = C_ST[st] || '';
+  C.st = st; document.querySelectorAll('.orb').forEach(o => o.className = 'orb ' + st); document.querySelectorAll('.ost').forEach(t => t.textContent = (V.on && st === 'idle') ? 'Toque na esfera para falar' : (C_ST[st] || ''));
   const m = $('.composer .mic'); if (m) m.classList.toggle('on', st === 'ouvindo');
 }
 function cScroll() { requestAnimationFrame(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' })); }
@@ -1194,12 +1208,14 @@ async function cAsk(q, porVoz) {
   const tmp = { id: 'tmp' + uid(), quem: session.nome, pergunta: q, status: 'pensando' };
   C.msgs.push(tmp); cSet('pensando'); render(); cScroll();
   try {
-    const r = await api('cAsk', { q, ctx: cCtx() });
+    const r = await api('cAsk', { q, ctx: cCtx(), modoVoz: !!porVoz, vozNome: gVoz() });
     C.msgs[C.msgs.indexOf(tmp)] = r.msg; if (r.info) C.info = r.info;
     cSet('idle'); render(); cScroll();
     if (r.reload) { load(S.mes, true); confetti(30); }
-    if (r.msg.resposta && (C.voz === 'on' || (C.voz === 'auto' && C.porVoz))) cSay(r.msg.resposta, r.msg.id);
-  } catch (e) { C.msgs.splice(C.msgs.indexOf(tmp), 1); cSet('idle'); render(); toast(e.message); }
+    if (r.audio) AUDC[r.msg.id + '|' + gVoz()] = pcmWav(r.audio, r.mime);
+    if (V.on) { vShow(r.msg.resposta); if (r.msg.resposta) cSay(r.msg.resposta, r.msg.id, vNext); else vNext(); }
+    else if (r.msg.resposta && (C.voz === 'on' || (C.voz === 'auto' && C.porVoz))) cSay(r.msg.resposta, r.msg.id);
+  } catch (e) { C.msgs.splice(C.msgs.indexOf(tmp), 1); cSet('idle'); render(); toast(e.message); if (V.on) { vShow('Não consegui responder. Toque na esfera e fale de novo.'); } }
 }
 function cVoice() {
   if (!('speechSynthesis' in window)) return null;
@@ -1209,7 +1225,7 @@ function cVoice() {
 const AUD = new Audio(); let audOk = false; const AUDC = {};
 const G_VOZES = [['Kore', 'Kore', 'feminina, firme'], ['Aoede', 'Aoede', 'feminina, leve'], ['Leda', 'Leda', 'feminina, jovem'], ['Charon', 'Charon', 'masculina, grave'], ['Orus', 'Orus', 'masculina, firme'], ['Puck', 'Puck', 'masculina, animada']];
 const gVoz = () => localStorage.getItem('ced_gvoz') || 'Kore';
-function audUnlock() { if (audOk) return; audOk = true; try { AUD.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA='; AUD.play().catch(() => { }); } catch (e) { } }
+function audUnlock() { acx(); if (audOk) return; audOk = true; try { AUD.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA='; AUD.play().catch(() => { }); } catch (e) { } }
 function pcmWav(b64, mime) {
   const bin = atob(b64), n = bin.length;
   if (/wav|mpeg|mp3|ogg/i.test(mime || '')) { const u = new Uint8Array(n); for (let i = 0; i < n; i++) u[i] = bin.charCodeAt(i); return new Blob([u], { type: mime.split(';')[0] }); }
@@ -1220,27 +1236,42 @@ function pcmWav(b64, mime) {
   const u8 = new Uint8Array(buf, 44); for (let i = 0; i < n; i++) u8[i] = bin.charCodeAt(i);
   return new Blob([buf], { type: 'audio/wav' });
 }
-function playBlob(b) {
+let ACX = null;
+function acx() { try { if (!ACX) ACX = new (window.AudioContext || window.webkitAudioContext)(); if (ACX.state === 'suspended') ACX.resume(); } catch (e) { } return ACX; }
+let curSrc = null;
+async function playAC(b, onEnd) {
+  const ctx = acx(); if (!ctx) return false;
+  try {
+    const buf = await ctx.decodeAudioData(await b.arrayBuffer());
+    try { curSrc && curSrc.stop(); } catch (e) { }
+    const src = ctx.createBufferSource(); src.buffer = buf; src.connect(ctx.destination);
+    src.onended = () => { if (curSrc === src) { curSrc = null; if (C.st === 'falando') cSet('idle'); onEnd && onEnd(); } };
+    curSrc = src; cSet('falando'); src.start(0); return true;
+  } catch (e) { return false; }
+}
+async function playBlob(b, onEnd) {
+  if (await playAC(b, onEnd)) return;
   try { speechSynthesis.cancel(); } catch (e) { }
   AUD.onplaying = () => cSet('falando'); AUD.onended = AUD.onerror = AUD.onpause = () => { if (C.st === 'falando') cSet('idle'); };
-  AUD.src = URL.createObjectURL(b); AUD.play().catch(() => { cSet('idle'); toast('Toque no alto-falante da resposta para ouvir'); });
+  AUD.onended = () => { if (C.st === 'falando') cSet('idle'); onEnd && onEnd(); };
+  AUD.src = URL.createObjectURL(b); AUD.play().catch(() => { cSet('idle'); toast('Toque no alto-falante da resposta para ouvir'); onEnd && onEnd(); });
 }
-async function cSay(t, id) {
+async function cSay(t, id, onEnd) {
   if (C.info && C.info.temVoz) {
     const k = (id || t.slice(0, 40)) + '|' + gVoz();
-    if (AUDC[k]) return playBlob(AUDC[k]);
+    if (AUDC[k]) return playBlob(AUDC[k], onEnd);
     cSet('pensando'); const o = $('.ost'); if (o) o.textContent = 'Preparando a voz…';
-    try { const r = await api('cTts', { t, voz: gVoz() }); AUDC[k] = pcmWav(r.audio, r.mime); return playBlob(AUDC[k]); }
+    try { const r = await api('cTts', { t, voz: gVoz() }); AUDC[k] = pcmWav(r.audio, r.mime); return playBlob(AUDC[k], onEnd); }
     catch (e) { cSet('idle'); toast('Voz do Gemini falhou, usando a do aparelho'); }
   }
   if (!('speechSynthesis' in window)) return toast('Este aparelho não lê em voz alta');
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(t.replace(/R\$\s?/g, '').replace(/[*#_]/g, ''));
   u.lang = 'pt-BR'; const v = cVoice(); if (v) u.voice = v; u.rate = 1.05; u.pitch = 1;
-  u.onstart = () => cSet('falando'); u.onend = u.onerror = () => { if (C.st === 'falando') cSet('idle'); };
+  u.onstart = () => cSet('falando'); u.onend = u.onerror = () => { if (C.st === 'falando') cSet('idle'); onEnd && onEnd(); };
   speechSynthesis.speak(u);
 }
-function cStop() { try { AUD.pause(); } catch (e) { } try { speechSynthesis.cancel(); } catch (e) { } cSet('idle'); }
+function cStop() { try { curSrc && curSrc.stop(); } catch (e) { } try { AUD.pause(); } catch (e) { } try { speechSynthesis.cancel(); } catch (e) { } cSet('idle'); }
 if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = () => { };
 function cMic() {
   if (C.st === 'ouvindo' && C.rec) { C.rec.stop(); return; }
@@ -1250,10 +1281,10 @@ function cMic() {
   try { speechSynthesis && speechSynthesis.cancel(); } catch (e) { }
   const r = new SR(); r.lang = 'pt-BR'; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
   let txt = '';
-  r.onresult = e => { txt = Array.from(e.results).map(x => x[0].transcript).join(''); const i = $('#cIn'); if (i) { i.value = txt; cInput(); } };
-  r.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') toast('Libere o microfone para o app'); else if (e.error === 'no-speech') toast('Não ouvi nada. Toque e fale de novo.'); };
-  r.onend = () => { C.rec = null; if (C.st === 'ouvindo') cSet('idle'); if (txt.trim()) cAsk(txt, true); };
-  C.rec = r; vib(15); cSet('ouvindo'); r.start();
+  r.onresult = e => { txt = Array.from(e.results).map(x => x[0].transcript).join(''); if (V.on) vShow('', txt); else { const i = $('#cIn'); if (i) { i.value = txt; cInput(); } } };
+  r.onerror = e => { if (V.on) return; if (e.error === 'not-allowed' || e.error === 'service-not-allowed') toast('Libere o microfone para o app'); else if (e.error === 'no-speech') toast('Não ouvi nada. Toque e fale de novo.'); };
+  r.onend = () => { C.rec = null; if (C.st === 'ouvindo') cSet('idle'); if (txt.trim()) cAsk(txt, true);  };
+  C.rec = r; vib(15); cSet('ouvindo'); try { r.start(); } catch (e) { C.rec = null; cSet('idle'); }
 }
 function cInput() { const i = $('#cIn'), has = i && i.value.trim(); const s = $('.composer .send'), m = $('.composer .mic'); if (s) s.style.display = has ? '' : 'none'; if (m) m.style.display = has ? 'none' : ''; }
 function cVozBtn() { const b = $('.composer .vz'); if (!b) return; b.classList.toggle('on', C.voz === 'on'); b.innerHTML = ic(C.voz === 'off' ? 'mudo' : 'som'); }
@@ -1281,6 +1312,30 @@ function sheetChave() {
     };
   });
 }
+
+
+/* ===== modo conversa ===== */
+const V = { on: false, el: null };
+function vShow(resp, ouvindo) {
+  if (!V.el) return; const t = V.el.querySelector('.vtxt');
+  t.innerHTML = ouvindo !== undefined ? `<small>Você</small>${esc(ouvindo)}` : esc(resp || '');
+}
+function vOn() {
+  audUnlock(); if (!SR) { toast('Este navegador não ouve voz.'); return; }
+  V.on = true; const d = document.createElement('div'); d.className = 'vmode';
+  d.innerHTML = `<div class="vtop"><span>Consultor da casa</span><span>${C.info && C.info.temVoz ? 'Voz do Gemini' : 'Voz do aparelho'}</span></div>
+  <div style="display:flex;flex-direction:column;align-items:center"><div class="orb idle" data-act="v-tap"><i></i><i></i><i></i><span class="core"></span></div><div class="ost">Toque na esfera para falar</div></div>
+  <div class="vtxt">Fala, ${esc(session.nome)}. Pergunte como está o mês ou diga um gasto.</div>
+  <div class="vbar"><button class="fim" data-act="v-off" aria-label="Encerrar">${ic('fechar')}</button></div>`;
+  document.body.appendChild(d); V.el = d; requestAnimationFrame(() => d.classList.add('show'));
+  setTimeout(cMic, 250);
+}
+function vOff() {
+  V.on = false; try { C.rec && C.rec.abort(); } catch (e) { } cStop();
+  if (V.el) { const d = V.el; d.classList.remove('show'); setTimeout(() => d.remove(), 350); V.el = null; }
+  render(); cScroll();
+}
+function vNext() { if (V.on && C.st !== 'ouvindo') setTimeout(() => { if (V.on) cMic(); }, 350); }
 
 /* ================= ACTIONS ================= */
 document.addEventListener('click', e => {
@@ -1320,6 +1375,9 @@ document.addEventListener('click', e => {
     case 'senha': sheetSenha(); break;
     case 'sair': logout(); break;
     case 'c-mic': audUnlock(); cMic(); break;
+    case 'v-on': vOn(); break;
+    case 'v-off': vOff(); break;
+    case 'v-tap': audUnlock(); if (C.st === 'falando') { cStop(); cMic(); } else cMic(); break;
     case 'c-send': audUnlock(); cAsk($('#cIn').value); break;
     case 'c-sug': audUnlock(); cAsk(C_SUG()[Number(args[0])]); break;
     case 'g-voz': localStorage.setItem('ced_gvoz', args[0]); audUnlock(); document.querySelectorAll('[data-act^="g-voz:"]').forEach(b => b.classList.toggle('on', b.dataset.act === 'g-voz:' + args[0])); if (C.info && C.info.temVoz) cSay('Oi, ' + session.nome + '. É assim que eu vou falar com vocês.', 'amostra'); break;
