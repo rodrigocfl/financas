@@ -250,7 +250,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .bigact .ic{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;flex:none}
 .bigact b{display:block;font-size:16px;font-weight:800}
 .bigact small{color:var(--muted);font-size:12.5px;font-weight:600}
-input[type=range]{width:100%;accent-color:var(--brand3);height:30px}
+input[type=range]{width:100%;accent-color:var(--brand3);height:44px}
 
 /* login */
 .login{min-height:100dvh;display:flex;flex-direction:column;justify-content:center;padding:30px 24px calc(var(--safeB) + 30px);max-width:440px;margin:0 auto;position:relative;z-index:1}
@@ -347,6 +347,26 @@ canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:90}
 .vmode .vbar button{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.1);color:#fff}
 .vmode .vbar button svg{width:26px;height:26px}
 .vmode .vbar .fim{background:#E8553F}
+
+/* cofrinho */
+.cof{display:flex;gap:16px;align-items:center;margin-top:12px}
+.casinha{width:104px;height:104px;flex:none}.casinha .cbg{fill:var(--surface2)}
+.casinha .ctr{fill:none;stroke:var(--brand3);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.agua{transform:translateY(var(--y));animation:enche 1.6s var(--ease) both}.onda{animation:onda 4s linear infinite}
+@keyframes enche{from{transform:translateY(100px)}}@keyframes onda{to{transform:translateX(50px)}}
+.cofi{flex:1;min-width:0}.cofi>b{display:block;font-size:28px;font-weight:800;letter-spacing:-.03em;line-height:1.1}.cofi small{color:var(--muted);font-weight:600;font-size:13px}
+.prox{margin-top:8px;font-size:13px;font-weight:600;color:var(--ink2);line-height:1.4}
+.frase{margin:12px 0 0;font-size:14px;line-height:1.5;color:var(--ink2)}
+.moedas{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.moedas button{height:52px;border-radius:16px;background:var(--mintSoft);color:#0F7A53;font-weight:800;font-size:18px;transition:transform .2s var(--spring)}.moedas button:active{transform:scale(.92)}.moedas small{font-size:11px;margin-right:2px}
+.desa{display:flex;gap:12px;margin-top:14px;padding:14px;border-radius:18px;background:var(--surface2)}.desa>div{flex:1;min-width:0}
+.desa .dot2{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;flex:none;background:var(--violetSoft);color:#5646D8}
+.desa small{color:var(--muted);font-size:12px;font-weight:700}.desa b{display:block;font-size:14.5px;line-height:1.35}.desa p{margin:4px 0 0;font-size:13px;line-height:1.45;color:var(--ink2)}.desa .bar{background:var(--line)}
+.vermais{display:block;margin:16px auto 2px}
+.medal{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}.medal div{text-align:center;padding:12px 4px;border-radius:16px;background:var(--surface2);color:var(--muted)}
+.medal span{display:grid;place-items:center;margin-bottom:4px}.medal b{display:block;font-size:14px}.medal small{font-size:11px;font-weight:600}.medal .on{background:var(--amberSoft);color:#8F5703}
+.simv{text-align:center;margin:12px 0 4px}.simv b{font-size:34px;font-weight:800;letter-spacing:-.03em}.simv small{margin-left:6px;color:var(--muted);font-weight:600}
+@media (prefers-color-scheme:dark){.moedas button{color:var(--mint)}.desa .dot2{color:#B2A8FF}.medal .on{color:#F7C06A}}
 
 /* ===== celular: toque, leitura, teclado e telas estreitas ===== */
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
@@ -778,6 +798,8 @@ function vInicio(D, K) {
     ${atual ? `<button class="btn" data-act="banco" style="margin-top:14px;background:rgba(255,255,255,.14);color:#fff">${ic('check')} Conferir com o banco</button>` : ''}
   </div>`; })()}
 
+  ${atual ? cofreCard(D, K) : ''}
+
   <div class="card">
     <h3>${ic('mercado')} Dia a dia <span class="pill ${K.falta > 0 ? 'a' : 'g'}">${K.falta > 0 ? 'Faltando' : 'Garantido'}</span></h3>
     <div class="env">
@@ -885,12 +907,92 @@ function vDividas(D, K) {
   <button class="addrow" data-act="nova-div">${ic('plus')} Nova dívida</button>`;
 }
 
+/* ================= COFRINHO ================= */
+const MEDALHAS = [[5, 'Primeira moeda'], [50, 'Cinquentinha'], [100, 'Primeiros 100'], [250, 'Um quarto'], [500, 'Metade'], [1000, 'Casa protegida']];
+const isoD = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const diaD = iso => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d); };
+const somaDia = (iso, k) => { const d = diaD(iso); d.setDate(d.getDate() + k); return isoD(d); };
+const segunda = iso => somaDia(iso, -((diaD(iso).getDay() + 6) % 7));
+function cofre(D, K) {
+  const m = D.metas.find(x => x.id === 'reserva'); if (!m) return null;
+  const hoje = today().iso, sem = segunda(hoje), v = Math.max(0, K.metaTot(m)), alvo = Number(m.alvo) || 1000;
+  const g = D.lanc.filter(l => l.tipo === 'guardar' && l.ref === m.id && l.data <= hoje);
+  const semanas = new Set(g.map(l => segunda(l.data)));
+  let seq = 0, k = semanas.has(sem) ? sem : somaDia(sem, -7); while (semanas.has(k)) { seq++; k = somaDia(k, -7); }
+  const degraus = MEDALHAS.filter(x => x[0] < alvo).concat([[alvo, 'Casa protegida']]);
+  const prox = degraus.find(x => v < x[0]);
+  const por = {}; g.forEach(l => { if (l.quem) por[l.quem] = (por[l.quem] || 0) + Number(l.valor); });
+  const B = banco(D, K), vermelho = !!B && B.est <= 0;
+  return { m, v, alvo, p: clamp(v / alvo, 0, 1), seq, estaSemana: semanas.has(sem), degraus, prox, por, B, vermelho, sem };
+}
+// Desafio da semana, calculado dos gastos reais dos últimos 28 dias. Alterna para não cansar.
+function desafio(D, cf) {
+  const hoje = today().iso, sem = cf.sem, ini = somaDia(sem, -28);
+  const G = D.lanc.filter(l => l.tipo === 'gasto'), antes = G.filter(l => l.data >= ini && l.data < sem), agora = G.filter(l => l.data >= sem && l.data <= hoje);
+  const ops = [];
+  if (antes.length) {
+    const de = antes.map(l => l.data).sort()[0], nsem = Math.max(1, (diaD(sem) - diaD(de)) / 6048e5);
+    const cf0 = antes.filter(l => l.categoria === 'Comer fora'), media = sum(cf0) / nsem;
+    if (media >= 40) { const lim = Math.max(10, Math.round(media / 20) * 10), usado = sum(agora.filter(l => l.categoria === 'Comer fora')); ops.push({ i: 'comer', t: `Comer fora até ${brl0(lim)} nesta semana`, s: `Vocês vêm gastando ${brl0(media)} por semana. Cumprindo, sobram ${brl0(media - lim)}: metade para o cofrinho, metade para as contas.`, a: usado, b: lim, lab: `${brl0(usado)} de ${brl0(lim)}`, estourou: usado > lim }); }
+    const peq = l => l.categoria === 'Mercado' && Number(l.valor) < 40, np = antes.filter(peq).length / nsem;
+    if (np >= 4) { const lim = Math.ceil(np / 2), n = agora.filter(peq).length; ops.push({ i: 'mercado', t: `No máximo ${lim} idas ao mercadinho`, s: `A média é de ${Math.round(np)} comprinhas por semana, e cada ida puxa mais alguma coisa. Faça uma lista e junte.`, a: n, b: lim, lab: `${n} de ${lim} idas`, estourou: n > lim }); }
+  }
+  const comGasto = new Set(agora.map(l => l.data)), ate = Math.min(6, Math.round((diaD(hoje) - diaD(sem)) / 864e5));
+  let livres = 0; for (let k = 0; k < ate; k++) if (!comGasto.has(somaDia(sem, k))) livres++;
+  ops.push({ i: 'calendario', t: 'Dois dias sem gastar nada', s: 'Escolha dois dias da semana para não abrir a carteira. Conta fixa não vale como gasto.', a: Math.min(2, livres), b: 2, lab: `${Math.min(2, livres)} de 2 dias`, meta: true });
+  return ops[Math.floor(Math.round(diaD(sem) / 864e5) / 7) % ops.length];
+}
+function fraseCofre(cf) {
+  if (cf.p >= 1) return 'Reserva completa. O próximo imprevisto não vira dívida.';
+  if (cf.vermelho) return 'O Itaú está no vermelho. Dinheiro do limite não é reserva: primeiro zere o saldo, depois guarde. O desafio abaixo ajuda sem precisar de dinheiro.';
+  if (cf.estaSemana) return cf.seq > 1 ? `${cf.seq} semanas seguidas guardando. Não quebre a sequência.` : 'Esta semana já valeu. Repita na próxima e começa a sequência.';
+  if (cf.seq > 0) return `Vocês vêm de ${cf.seq} semana${cf.seq > 1 ? 's' : ''} guardando. Qualquer valor até domingo mantém.`;
+  if (!cf.v) return 'Comece com R$ 5. O valor importa menos do que repetir toda semana.';
+  return `Já tem ${brl0(cf.v)} que o mês não levou. Qualquer valor até domingo recomeça a sequência.`;
+}
+const casinha = p => { const y = 92 - 80 * p; return `<svg class="casinha" viewBox="0 0 100 100" aria-hidden="true"><defs><clipPath id="cAs"><path d="M50 9 91 43a3 3 0 0 1-2 5H82v38a6 6 0 0 1-6 6H24a6 6 0 0 1-6-6V48h-7a3 3 0 0 1-2-5z"/></clipPath></defs><g clip-path="url(#cAs)"><rect width="100" height="100" class="cbg"/>${p > 0 ? `<g class="agua" style="--y:${y}px"><path class="onda" d="M-100 4q12.500-7 25 0t25 0 25 0 25 0 25 0 25 0 25 0 25 0V110H-100z" fill="url(#gr)"/></g>` : ''}</g><path class="ctr" d="M9 45 50 10l41 35M18 47v39a6 6 0 0 0 6 6h52a6 6 0 0 0 6-6V47"/></svg>`; };
+function cofreCard(D, K, cheio) {
+  const cf = cofre(D, K); if (!cf) return '';
+  const d = desafio(D, cf), quem = Object.entries(cf.por);
+  return `<div class="card cofre">
+    <h3>${ic('porco')} Cofrinho da casa ${cf.seq ? `<span class="pill a">🔥 ${cf.seq} semana${cf.seq > 1 ? 's' : ''}</span>` : ''}</h3>
+    <div class="cof">${casinha(cf.p)}<div class="cofi"><b class="num" data-count="${cf.v}" data-key="cofre">${brl(cf.v)}</b><small>de ${brl0(cf.alvo)} de reserva</small>${cf.prox ? `<div class="prox">Faltam <b>${brl0(Math.ceil(cf.prox[0] - cf.v))}</b> para “${cf.prox[1]}”</div>` : '<div class="prox">Meta batida 🎉</div>'}</div></div>
+    <p class="frase">${fraseCofre(cf)}</p>
+    ${cf.vermelho ? `<button class="btn ghost" style="width:100%;margin-top:12px" data-act="guardar:reserva:0">Guardei dinheiro de fora do Itaú</button>` : `<div class="moedas">${[5, 10, 20, 50].map(v => `<button data-act="guardar:reserva:${v}" aria-label="Guardar ${v} reais"><small>R$</small>${v}</button>`).join('')}</div>`}
+    <div class="desa"><span class="dot2 v">${ic(d.i)}</span><div><small>Desafio da semana</small><b>${d.t}</b>${cheio ? `<p>${d.s}</p>` : ''}
+      <div class="bar ${d.estourou ? 'r' : 'v'}"><i data-w="${clamp(d.a / d.b * 100, 0, 100)}"></i></div><div class="barlbl"><span>${d.lab}</span><span>${d.meta ? (d.a >= d.b ? 'Cumprido 🎉' : 'até domingo') : d.estourou ? 'Passou. Segunda recomeça' : 'dentro do limite'}</span></div></div></div>
+    ${cheio ? `<div class="medal">${cf.degraus.map(x => `<div class="${cf.v >= x[0] ? 'on' : ''}"><span>${cf.v >= x[0] ? ic('estrela') : ic('chave')}</span><b>${brl0(x[0])}</b><small>${x[1]}</small></div>`).join('')}</div>
+    ${quem.length ? `<div class="barlbl" style="flex-wrap:wrap;gap:4px 14px;justify-content:flex-start">${quem.map(([q, v]) => `<span>${esc(q)} guardou ${brl0(v)}</span>`).join('')}</div>` : ''}` : `<button class="linkbtn vermais" data-act="tab:metas">Ver conquistas e simulador</button>`}
+  </div>`;
+}
+function simCard(D, K) {
+  const cf = cofre(D, K); if (!cf || cf.p >= 1) return '';
+  const v = S.sim || 10;
+  return `<div class="card"><h3>${ic('calendario')} E se guardar toda semana?</h3>
+    <div class="simv"><b class="num" id="simV">${brl0(v)}</b><small>por semana</small></div>
+    <input type="range" id="simR" min="5" max="100" step="5" value="${v}" aria-label="Valor por semana" data-falta="${cf.alvo - cf.v}">
+    <p class="frase" id="simT">${simTxt(v, cf.alvo - cf.v)}</p></div>`;
+}
+function simTxt(v, falta) {
+  const n = Math.ceil(falta / v), d = diaD(somaDia(today().iso, n * 7));
+  return `A reserva fica pronta em <b>${MESES[d.getMonth()]} de ${d.getFullYear()}</b> (${n} semana${n > 1 ? 's' : ''}). Em um ano são <b>${brl0(v * 52)}</b>.`;
+}
+document.addEventListener('input', e => { if (e.target.id !== 'simR') return; const v = S.sim = Number(e.target.value); $('#simV').textContent = brl0(v); $('#simT').innerHTML = simTxt(v, Number(e.target.dataset.falta)); });
+// Depois de uma entrada extra: convite para separar 5% antes que o mês leve.
+function convite(valor) {
+  if (!S.data || $('.sheet')) return; const cf = cofre(S.data, calc(S.data)); if (!cf || cf.p >= 1 || cf.vermelho) return;
+  const v = Math.min(Math.ceil(cf.alvo - cf.v), Math.max(5, Math.round(valor * .05 / 5) * 5)); if (v > valor * .2) return;
+  openSheet(`<div style="text-align:center">${casinha(cf.p)}<h2>Separar ${brl0(v)} para a casa?</h2><p class="lead">Entraram ${brl(valor)}. ${brl0(v)} quase não fazem falta hoje, e o cofrinho vai a ${brl0(cf.v + v)}.</p></div>
+  <button class="btn lg" data-act="guardar:reserva:${v}">${ic('porco')} Separar ${brl0(v)}</button><button class="btn lg ghost" style="margin-top:10px" data-act="fechar">Agora não</button>`);
+}
+
 function vMetas(D, K) {
   const ms = D.metas.slice().sort((a, b) => (a.id === 'reserva' ? -1 : b.id === 'reserva' ? 1 : (a.ordem || 0) - (b.ordem || 0)));
   const totG = sum(ms, m => K.metaTot(m));
   return `
   <div class="hello"><small>Guardado no total</small><h1 class="num" data-count="${totG}" data-key="metatot">${brl(totG)}</h1></div>
-  <p class="note" style="margin:-6px 4px 14px">Com dívida atrasada pagando juros, a prioridade é a <b>reserva de emergência</b>. Ela evita atrasar de novo quando surge um imprevisto. As outras metas começam a valer depois que as dívidas acabarem.</p>
+  ${cofreCard(D, K, true)}${simCard(D, K)}
+  <p class="note" style="margin:-2px 4px 12px">Complete a reserva antes das outras metas: ela evita que um imprevisto vire dívida nova.</p>
   ${ms.map((m, i) => {
     const v = K.metaTot(m), p = m.alvo ? v / m.alvo : 0, done = p >= 1;
     const gg = m.id === 'reserva' ? 'gr' : (m.cor === 'amber' ? 'ga' : 'gv');
@@ -1046,7 +1148,7 @@ function sheetEntrada(cat = FONTE().cat) {
   $('#f', sh).onsubmit = e => {
     e.preventDefault(); const f = e.target, v = parseMoney(f.valor.value); if (!v) return toast('Digite o valor');
     const l = { data: f.data.value, mes: f.data.value.slice(0, 7), tipo: 'entrada', categoria: f.categoria.value, descricao: f.descricao.value, valor: v, ref: '' };
-    closeSheet(); mutate(D => D.lanc.push({ ...l, id: 'tmp' + uid(), quem: session.nome, criado: new Date().toISOString() }), 'addLanc', { lanc: l }, `+ ${brl(v)} lançado`).then(() => { confetti(40); celebrar(); });
+    closeSheet(); mutate(D => D.lanc.push({ ...l, id: 'tmp' + uid(), quem: session.nome, criado: new Date().toISOString() }), 'addLanc', { lanc: l }, `+ ${brl(v)} lançado`).then(r => { if (!r) return; confetti(40); celebrar(); if (l.mes === today().mes) setTimeout(() => convite(v), 1100); });
   };
 }
 function sheetGasto() {
@@ -1118,7 +1220,7 @@ function sheetDiv(credor) {
 function sheetGuardar(id, valor, retirar) {
   const ms = S.data.metas; const m = ms.find(m => m.id === id) || ms[0]; if (!m) return sheetMeta();
   const K = calc(S.data), v = K.metaTot(m);
-  const sh = openSheet(`<h2>${retirar ? 'Retirar de' : 'Guardar em'} ${esc(m.nome)}</h2><p class="lead">${brl(v)} guardados de ${brl(m.alvo)}.</p>
+  const sh = openSheet(`<h2>${retirar ? 'Retirar de' : 'Guardar em'} ${esc(m.nome)}</h2><p class="lead">${brl(v)} guardados de ${brl(m.alvo)}.${retirar ? '' : ' Separe o dinheiro de verdade, fora da conta do dia a dia, e só depois confirme aqui.'}</p>
   <form id="f">${moneyFld('valor', 'Valor', Number(valor) || '')}
   ${!retirar && ms.length > 1 ? `<input type="hidden" name="meta" value="${m.id}"><div class="chips">${ms.map(x => `<button type="button" class="chip ${x.id === m.id ? 'on' : ''}" data-chip="meta" data-v="${x.id}">${esc(x.nome)}</button>`).join('')}</div>` : `<input type="hidden" name="meta" value="${m.id}">`}
   ${dateFld('data', defDate())}<button class="btn lg">${retirar ? 'Retirar' : 'Guardar'}</button></form>`);
@@ -1128,7 +1230,10 @@ function sheetGuardar(id, valor, retirar) {
     const mm = ms.find(x => x.id === f.meta.value) || m;
     const before = K.metaTot(mm);
     const l = { data: f.data.value, mes: f.data.value.slice(0, 7), tipo: retirar ? 'retirar' : 'guardar', categoria: '', descricao: mm.nome, valor: val, ref: mm.id };
-    closeSheet(); mutate(D => D.lanc.push({ ...l, id: 'tmp' + uid(), quem: session.nome, criado: new Date().toISOString() }), 'addLanc', { lanc: l }, retirar ? 'Retirado' : `${brl(val)} guardado`).then(() => { if (!retirar) { confetti(before + val >= mm.alvo && before < mm.alvo ? 200 : 50); } });
+    closeSheet(); mutate(D => D.lanc.push({ ...l, id: 'tmp' + uid(), quem: session.nome, criado: new Date().toISOString() }), 'addLanc', { lanc: l }, retirar ? 'Retirado' : `${brl(val)} guardado`).then(r => {
+      if (!r || retirar) return; const nv = before + val, cf = mm.id === 'reserva' && cofre(S.data, calc(S.data)), med = cf && cf.degraus.filter(x => before < x[0] && nv >= x[0]).pop();
+      confetti((nv >= mm.alvo && before < mm.alvo) || med ? 180 : 50); vib([10, 40, 10]); if (med) setTimeout(() => toast(`Conquista: ${med[1]} 🎉`), 1500);
+    });
   };
 }
 function sheetMeta(id) {
@@ -1280,6 +1385,7 @@ function cCtx() {
     dividas: K.dividas.map(d => ({ credor: d.credor, parcela: r(d.parcela), parcelas_atrasadas: Number(d.atrasadas) || 0, em_atraso: r(d.emAtraso), prioridade: d.prioridade, situacao: d.situacao, pago_no_mes: r(d.pago) })),
     metas: D.metas.map(m => ({ nome: m.nome, alvo: r(m.alvo), guardado: r(K.metaTot(m)), prazo: m.prazo || undefined })),
     renda_extra: { fonte: FONTE().titulo, ultimos_meses: K.hist.map(h => [h.mes, r(h.v)]), piso: K.piso },
+    cofrinho: (() => { const c = cofre(D, K); return c ? { guardado: r(c.v), alvo: r(c.alvo), semanas_seguidas: c.seq, guardou_esta_semana: c.estaSemana, proxima_conquista: c.prox ? c.prox[1] + ' (' + c.prox[0] + ')' : 'meta batida', itau_no_vermelho: c.vermelho, desafio_da_semana: desafio(D, c).t + ' - ' + desafio(D, c).lab, como_falar: 'Quando couber, incentive a guardar com um valor pequeno e concreto. Se o Itaú estiver no vermelho, não sugira guardar dinheiro do limite: puxe o desafio da semana.' } : null; })(),
     avisos_do_app: avisos(D, K).map(a => a.t.replace(/<[^>]+>/g, ''))
   });
 }
@@ -1447,6 +1553,7 @@ document.addEventListener('click', e => {
     case 'edit-div': sheetDiv(args.join(':')); break;
     case 'nova-div': sheetDiv(''); break;
     case 'guardar': sheetGuardar(args[0], args[1]); break;
+    case 'fechar': closeSheet(); break;
     case 'retirar': sheetGuardar(args[0], 0, true); break;
     case 'edit-meta': sheetMeta(args[0]); break;
     case 'nova-meta': sheetMeta(); break;
