@@ -595,6 +595,15 @@ async function api(action, p = {}) {
 
 /* ================= STATE ================= */
 const S = { mes: today().mes, tab: 'inicio', contasSeg: 'conta', data: null };
+// Links diretos (widget): #contas, #contas/2027-01, #gastos… Só trocam a aba e o mês; endereço desconhecido é ignorado.
+function rota() {
+  const m = /^#(inicio|contas|gastos|dividas|metas|consultor)(?:\/(\d{4}-(?:0[1-9]|1[0-2])))?$/.exec(location.hash); if (!m) return false;
+  const mes = m[2] || today().mes;
+  S.tab = m[1]; if (m[1] === 'contas') S.contasSeg = 'conta';
+  if (mes !== S.mes) { S.mes = mes; S.data = null; }
+  history.replaceState(null, '', location.pathname + location.search);
+  return true;
+}
 function cacheKey(m) { return 'ced_state_' + m; }
 async function load(mes = S.mes, silent) {
   try { const c = JSON.parse(localStorage.getItem(cacheKey(mes))); if (c && !S.data) { S.data = c; render(); } } catch (e) { }
@@ -1614,7 +1623,8 @@ if (vv) { vv.addEventListener('resize', teclado); vv.addEventListener('scroll', 
 document.addEventListener('focusin', e => { if (e.target.closest('.sheet')) setTimeout(() => { if (document.documentElement.classList.contains('kb')) e.target.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 320); });
 
 /* ================= BOOT ================= */
-render(); if (session) load();
+rota(); render(); if (session) load();
+addEventListener('hashchange', () => { if (!rota()) return; closeSheet(true); render(); window.scrollTo(0, 0); if (session) load(); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && session) load(S.mes, true); });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
 </script>
